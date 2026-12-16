@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snowman Smash — Jogo Grátis de Natal e Física Ragdoll Online</title>
+  <meta name="description" content="Jogue Snowman Smash grátis no navegador sem baixar! Arremesse um boneco de neve ragdoll, desbloqueie 12 armas natalinas e faça combos gigantes.">
+  <meta name="keywords" content="jogo de boneco de neve, jogo de natal online gratis, jogo antiestresse navegador, jogo ragdoll fisica">
+  <link rel="canonical" href="https://acfun233333-boop.github.io/snowman-smash/pt/">
+  <link rel="alternate" hreflang="en" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <link rel="alternate" hreflang="es" href="https://acfun233333-boop.github.io/snowman-smash/es/">
+  <link rel="alternate" hreflang="pt" href="https://acfun233333-boop.github.io/snowman-smash/pt/">
+  <link rel="alternate" hreflang="ja" href="https://acfun233333-boop.github.io/snowman-smash/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <meta property="og:title" content="Snowman Smash — Jogo Grátis de Natal e Física Ragdoll Online">
+  <meta property="og:description" content="Jogue Snowman Smash grátis no navegador sem baixar! Arremesse um boneco de neve ragdoll, desbloqueie 12 armas natalinas e faça combos gigantes.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://acfun233333-boop.github.io/snowman-smash/pt/">
+  <meta property="og:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="../assets/favicon.svg" alt="Snowman Smash">
+        <span>Snowman Smash</span>
+        <span class="brand-badge">Português</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Play</a>
+        <a href="../guide.html">Guide (EN)</a>
+        <a href="../about.html">About</a>
+      </nav>
+      <div class="lang-switcher">
+        <a href="../index.html">EN</a>
+        <a href="../es/index.html" class="">ES</a>
+        <a href="../pt/index.html" class="active">PT</a>
+        <a href="../ja/index.html" class="">日本語</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="ad-slot compact" data-ad-slot="top" aria-label="Advertisement">
+      <span>Ad Space — Responsive Leaderboard</span>
+    </div>
+
+    <section class="game-shell" id="gameShell">
+      <div class="game-topbar">
+        <div class="stats-row">
+          <div class="stat-pill"><span class="stat-label">Acertos</span><span class="stat-value ice" id="statHits">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Pontos</span><span class="stat-value gold" id="statScore">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Melhor Combo</span><span class="stat-value red" id="statBestCombo">0x</span></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn" id="btnMute">🔊 Som</button>
+          <button type="button" class="btn" id="btnReset">☃️ Resetar</button>
+          <button type="button" class="btn" id="btnFullscreen">⛶ Tela Cheia</button>
+          <button type="button" class="btn" id="btnPoster">📸 Cartão</button>
+          <button type="button" class="btn btn-primary" id="btnShare">📋 Compartilhar</button>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <div class="combo-banner" id="comboBanner">
+          <div class="combo-num" id="comboNum">0x</div>
+          <div class="combo-sub">COMBO</div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="skin-bar">
+        <div class="skin-group">
+          <span style="color:var(--text-muted);font-weight:700;">Visual:</span>
+          <div id="skinGroup" class="skin-group"></div>
+        </div>
+        <span style="color:var(--text-muted);"><code>1-9</code> · <code>R</code> · <code>M</code></span>
+      </div>
+
+      <div class="weapon-dock" id="weaponDock"></div>
+    </section>
+
+    <div class="challenge-bar">
+      <div class="challenge-text">🎯 <strong id="challengeText"></strong></div>
+      <div class="challenge-progress" id="challengeProgress">0/100</div>
+    </div>
+
+    <div class="achievements-strip" id="achievementsStrip"></div>
+
+    <div class="ad-slot" data-ad-slot="mid" aria-label="Advertisement">
+      <span>Ad Space — Responsive Display Unit</span>
+    </div>
+
+    <div class="content-grid">
+      <article class="card">
+        <h1>Snowman Smash — Jogo de Natal Antiestresse Grátis no Navegador</h1>
+        <p>Quer relaxar rápido neste Natal? Snowman Smash é um sandbox de física HTML5 sem download onde você arremessa, congela e explode um boneco de neve com 12 armas festivas, 3 skins e 8 conquistas.</p>
+        <h2>Como jogar</h2>
+        <div class="feature-grid"><div class="feature-item"><strong>1. Agarre e arremesse</strong>Clique ou toque no boneco de neve e jogue contra as paredes para combos rápidos.</div><div class="feature-item"><strong>2. 12 armas desbloqueáveis</strong>Desbloqueie Chuva de Gelo, Martelo de Sino, Presente Explosivo, Laser Estelar e Buraco Negro.</div><div class="feature-item"><strong>3. Combo Congelar + 2x Crítico</strong>Congele primeiro com o Raio Congelante para dobrar o dano de todas as explosões.</div><div class="feature-item"><strong>4. Salve seu cartão</strong>Clique em 📸 Card para baixar seu pôster de recorde e desafiar amigos.</div></div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; 2026 Snowman Smash.</div>
+      <div class="footer-links">
+        <a href="../index.html">English</a>
+        <a href="../es/index.html">Español</a>
+        <a href="../pt/index.html">Português</a>
+        <a href="../ja/index.html">日本語</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>window.GAME_I18N = {"goalLabel": "Meta Diária: Faça {goal} acertos hoje", "goalDone": "Concluído!", "hintStart": "Arraste o boneco ou escolha uma arma natalina abaixo!", "soundOn": "🔊 Som", "soundOff": "🔇 Mudo", "freshBuilt": "Novo boneco montado!", "copied": "Pontuação copiada!", "posterSaved": "Cartão PNG salvo!", "unlockedWeapon": "Desbloqueado: {icon} {name}!", "needMoreHits": "Faltam {n} acertos para {name}", "achUnlocked": "Conquista desbloqueada: {title}!"};</script>
+  <script src="../js/ads-config.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="../js/game.js"></script>
+</body>
+</html>

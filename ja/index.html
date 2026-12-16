@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snowman Smash — 無料クリスマス物理ストレス解消ブラウザゲーム</title>
+  <meta name="description" content="ダウンロード不要で今すぐ遊べる無料HTML5物理ラグドールゲーム！雪だるまを投げ飛ばし、フリーズ光線・スターレーザー・ブラックホールなど12種類の武器を解放しよう。">
+  <meta name="keywords" content="雪だるま ゲーム 無料, クリスマス ブラウザゲーム, ストレス解消 ゲーム 無料, 物理演算 ラグドール">
+  <link rel="canonical" href="https://acfun233333-boop.github.io/snowman-smash/ja/">
+  <link rel="alternate" hreflang="en" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <link rel="alternate" hreflang="es" href="https://acfun233333-boop.github.io/snowman-smash/es/">
+  <link rel="alternate" hreflang="pt" href="https://acfun233333-boop.github.io/snowman-smash/pt/">
+  <link rel="alternate" hreflang="ja" href="https://acfun233333-boop.github.io/snowman-smash/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <meta property="og:title" content="Snowman Smash — 無料クリスマス物理ストレス解消ブラウザゲーム">
+  <meta property="og:description" content="ダウンロード不要で今すぐ遊べる無料HTML5物理ラグドールゲーム！雪だるまを投げ飛ばし、フリーズ光線・スターレーザー・ブラックホールなど12種類の武器を解放しよう。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://acfun233333-boop.github.io/snowman-smash/ja/">
+  <meta property="og:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="../assets/favicon.svg" alt="Snowman Smash">
+        <span>Snowman Smash</span>
+        <span class="brand-badge">日本語</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Play</a>
+        <a href="../guide.html">Guide (EN)</a>
+        <a href="../about.html">About</a>
+      </nav>
+      <div class="lang-switcher">
+        <a href="../index.html">EN</a>
+        <a href="../es/index.html" class="">ES</a>
+        <a href="../pt/index.html" class="">PT</a>
+        <a href="../ja/index.html" class="active">日本語</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="ad-slot compact" data-ad-slot="top" aria-label="Advertisement">
+      <span>Ad Space — Responsive Leaderboard</span>
+    </div>
+
+    <section class="game-shell" id="gameShell">
+      <div class="game-topbar">
+        <div class="stats-row">
+          <div class="stat-pill"><span class="stat-label">ヒット数</span><span class="stat-value ice" id="statHits">0</span></div>
+          <div class="stat-pill"><span class="stat-label">スコア</span><span class="stat-value gold" id="statScore">0</span></div>
+          <div class="stat-pill"><span class="stat-label">最大コンボ</span><span class="stat-value red" id="statBestCombo">0x</span></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn" id="btnMute">🔊 音声</button>
+          <button type="button" class="btn" id="btnReset">☃️ リセット</button>
+          <button type="button" class="btn" id="btnFullscreen">⛶ 全画面</button>
+          <button type="button" class="btn" id="btnPoster">📸 画像保存</button>
+          <button type="button" class="btn btn-primary" id="btnShare">📋 シェア</button>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <div class="combo-banner" id="comboBanner">
+          <div class="combo-num" id="comboNum">0x</div>
+          <div class="combo-sub">COMBO</div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="skin-bar">
+        <div class="skin-group">
+          <span style="color:var(--text-muted);font-weight:700;">スキン:</span>
+          <div id="skinGroup" class="skin-group"></div>
+        </div>
+        <span style="color:var(--text-muted);"><code>1-9</code> · <code>R</code> · <code>M</code></span>
+      </div>
+
+      <div class="weapon-dock" id="weaponDock"></div>
+    </section>
+
+    <div class="challenge-bar">
+      <div class="challenge-text">🎯 <strong id="challengeText"></strong></div>
+      <div class="challenge-progress" id="challengeProgress">0/100</div>
+    </div>
+
+    <div class="achievements-strip" id="achievementsStrip"></div>
+
+    <div class="ad-slot" data-ad-slot="mid" aria-label="Advertisement">
+      <span>Ad Space — Responsive Display Unit</span>
+    </div>
+
+    <div class="content-grid">
+      <article class="card">
+        <h1>Snowman Smash — 無料で遊べるクリスマス物理ストレス解消ゲーム</h1>
+        <p>インストール不要・スマホでもPCでもサクサク動く60fps物理サンドボックスゲーム。お調子者の雪だるまを壁に投げつけ、12種類のホリデー武器・3種類のスキン・8つの実績をコンプリートしよう！</p>
+        <h2>遊び方</h2>
+        <div class="feature-grid"><div class="feature-item"><strong>1. つかんで投げ飛ばす</strong>雪だるまをドラッグして壁や天井に叩きつけると、追加ヒットとコンボが発生します。</div><div class="feature-item"><strong>2. 12種類の武器を解放</strong>ヒット数に応じてつらら雨、ジングルハンマー、プレゼント爆弾、スターレーザー、ブラックホールが自動解放。</div><div class="feature-item"><strong>3. 凍結×2倍シャッターコンボ</strong>フリーズ光線で雪だるまを凍らせると、次の爆発ダメージがすべて2倍に跳ね上がります。</div><div class="feature-item"><strong>4. スコアカードを画像保存</strong>📸 Card ボタンでハイスコア画像をPNG保存してXや友達にシェアできます。</div></div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; 2026 Snowman Smash.</div>
+      <div class="footer-links">
+        <a href="../index.html">English</a>
+        <a href="../es/index.html">Español</a>
+        <a href="../pt/index.html">Português</a>
+        <a href="../ja/index.html">日本語</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>window.GAME_I18N = {"goalLabel": "デイリー目標：今日 {goal} ヒット達成しよう", "goalDone": "達成！", "hintStart": "雪だるまをドラッグして投げるか、下の武器を選ぼう！", "soundOn": "🔊 音声", "soundOff": "🔇 ミュート", "freshBuilt": "新しい雪だるまを召喚しました！", "copied": "スコアをコピーしました！", "posterSaved": "スコア画像を保存しました！", "unlockedWeapon": "{icon} {name} を解放しました！", "needMoreHits": "{name} 解放まであと {n} ヒット", "achUnlocked": "実績解除：{title}！"};</script>
+  <script src="../js/ads-config.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="../js/game.js"></script>
+</body>
+</html>
