@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://acfun233333-boop.github.io/snowman-smash/sitemap.xml
