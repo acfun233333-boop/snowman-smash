@@ -7,8 +7,8 @@ window.SITE_CONFIG = {
   // 2. Google AdSense Publisher ID (e.g. "ca-pub-1234567890123456")
   adsenseClient: "",
 
-  // 3. Quick-start Ad Network (Adsterra / Monetag) HTML snippet for top/mid banner slots
-  // Leave empty until you paste your verified banner snippet
+  // 3. Quick-start Ad Network (Adsterra / Monetag) HTML/JS snippet for top/mid banner slots
+  // Scripts inside these strings are executed cleanly via DOM script cloning.
   customBannerTopHtml: "",
   customBannerMidHtml: ""
 };
@@ -17,39 +17,48 @@ window.SITE_CONFIG = {
   const cfg = window.SITE_CONFIG;
   if (!cfg) return;
 
-  // Load GA4 if configured
+  function injectHtmlWithScripts(container, html) {
+    container.innerHTML = "";
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html.trim();
+    const nodes = Array.from(tpl.content.childNodes);
+    nodes.forEach((node) => {
+      if (node.tagName === "SCRIPT") {
+        const s = document.createElement("script");
+        Array.from(node.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+        if (node.textContent) s.textContent = node.textContent;
+        container.appendChild(s);
+      } else {
+        container.appendChild(node.cloneNode(true));
+      }
+    });
+    container.classList.add("ad-live");
+  }
+
   if (cfg.ga4Id) {
-    const s = document.createElement('script');
+    const s = document.createElement("script");
     s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4Id);
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(cfg.ga4Id);
     document.head.appendChild(s);
     window.dataLayer = window.dataLayer || [];
     function gtag() { window.dataLayer.push(arguments); }
     window.gtag = gtag;
-    gtag('js', new Date());
-    gtag('config', cfg.ga4Id);
+    gtag("js", new Date());
+    gtag("config", cfg.ga4Id);
   }
 
-  // Load AdSense auto-ads script if configured
   if (cfg.adsenseClient) {
-    const a = document.createElement('script');
+    const a = document.createElement("script");
     a.async = true;
-    a.crossOrigin = 'anonymous';
-    a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(cfg.adsenseClient);
+    a.crossOrigin = "anonymous";
+    a.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(cfg.adsenseClient);
     document.head.appendChild(a);
   }
 
-  // Inject custom banner snippets if configured
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener("DOMContentLoaded", () => {
     const topSlot = document.querySelector('[data-ad-slot="top"]');
     const midSlot = document.querySelector('[data-ad-slot="mid"]');
-    if (topSlot && cfg.customBannerTopHtml) {
-      topSlot.innerHTML = cfg.customBannerTopHtml;
-      topSlot.classList.add('ad-live');
-    }
-    if (midSlot && cfg.customBannerMidHtml) {
-      midSlot.innerHTML = cfg.customBannerMidHtml;
-      midSlot.classList.add('ad-live');
-    }
+    if (topSlot && cfg.customBannerTopHtml) injectHtmlWithScripts(topSlot, cfg.customBannerTopHtml);
+    if (midSlot && cfg.customBannerMidHtml) injectHtmlWithScripts(midSlot, cfg.customBannerMidHtml);
   });
 })();

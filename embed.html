@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snowman Smash — Playable Embed Edition</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding: 8px; overflow-x: hidden; }
+    .embed-wrap { max-width: 1000px; margin: 0 auto; }
+    .stage-wrap { max-height: 410px; min-height: 290px; }
+    .embed-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 0.82rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="embed-wrap">
+    <section class="game-shell" id="gameShell">
+      <div class="game-topbar">
+        <div class="stats-row">
+          <div class="stat-pill"><span class="stat-label">Hits</span><span class="stat-value ice" id="statHits">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Score</span><span class="stat-value gold" id="statScore">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Combo</span><span class="stat-value red" id="statBestCombo">0x</span></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn" id="btnMute">🔊 Sound</button>
+          <button type="button" class="btn" id="btnReset">☃️ Reset</button>
+          <button type="button" class="btn" id="btnPoster">📸 Card</button>
+          <a class="btn btn-primary" href="https://acfun233333-boop.github.io/snowman-smash/guide.html" target="_blank" rel="noopener noreferrer">📖 50x Combo Guide ↗</a>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <div class="combo-banner" id="comboBanner">
+          <div class="combo-num" id="comboNum">0x</div>
+          <div class="combo-sub">COMBO</div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="skin-bar">
+        <div class="skin-group">
+          <span style="color:var(--text-muted);font-weight:700;">Skin:</span>
+          <div id="skinGroup" class="skin-group"></div>
+        </div>
+        <span style="color:var(--text-muted);">Keys: <code>1-9</code> · <code>R</code> · <code>M</code></span>
+      </div>
+
+      <div class="weapon-dock" id="weaponDock"></div>
+    </section>
+
+    <div class="embed-foot">
+      <span>🎯 <strong id="challengeText">Daily Goal</strong> — <span id="challengeProgress">0/100</span></span>
+      <a href="https://acfun233333-boop.github.io/snowman-smash/" target="_blank" rel="noopener noreferrer">Play Full Multi-Language Edition (EN / ES / PT / 日本語) ↗</a>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

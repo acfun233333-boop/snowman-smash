@@ -1,0 +1,16 @@
+{
+  "name": "Snowman Smash — Holiday Ragdoll Physics Game",
+  "short_name": "Snowman Smash",
+  "description": "Free 60fps HTML5 Christmas ragdoll stress-relief browser game with 12 unlockable holiday weapons, 3 skins, and 8 achievements.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
