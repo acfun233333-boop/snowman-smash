@@ -1,16 +1,15 @@
 // Centralized Analytics & Ads Configuration
-// Fill in your IDs after approval — applies automatically to EN, ES, PT, JA, and Guide pages.
+// Applies automatically to EN, ES, PT, JA, and Guide pages.
 window.SITE_CONFIG = {
-  // 1. Google Analytics 4 Measurement ID (e.g. "G-XXXXXXXXXX")
+  // 1. Google Analytics 4 Measurement ID (optional, e.g. "G-XXXXXXXXXX")
   ga4Id: "",
 
-  // 2. Google AdSense Publisher ID (e.g. "ca-pub-1234567890123456")
+  // 2. Google AdSense Publisher ID (optional, for future AdSense upgrade)
   adsenseClient: "",
 
-  // 3. Quick-start Ad Network (Adsterra / Monetag) HTML/JS snippet for top/mid banner slots
-  // Scripts inside these strings are executed cleanly via DOM script cloning.
+  // 3. Active Adsterra Native Banner (deployed below game canvas on EN / ES / PT / JA / Guide)
   customBannerTopHtml: "",
-  customBannerMidHtml: ""
+  customBannerMidHtml: '<div id="container-1bdbbdad6a2acc6546c24332c0c0223d"></div><script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/1bdbbdad6a2acc6546c24332c0c0223d"><\/script>'
 };
 
 (function initTrackingAndAds() {
@@ -22,15 +21,20 @@ window.SITE_CONFIG = {
     const tpl = document.createElement("template");
     tpl.innerHTML = html.trim();
     const nodes = Array.from(tpl.content.childNodes);
+    const scripts = [];
+    // Insert containers/markup first so async ad scripts always find their target div
     nodes.forEach((node) => {
       if (node.tagName === "SCRIPT") {
-        const s = document.createElement("script");
-        Array.from(node.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
-        if (node.textContent) s.textContent = node.textContent;
-        container.appendChild(s);
+        scripts.push(node);
       } else {
         container.appendChild(node.cloneNode(true));
       }
+    });
+    scripts.forEach((node) => {
+      const s = document.createElement("script");
+      Array.from(node.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+      if (node.textContent) s.textContent = node.textContent;
+      container.appendChild(s);
     });
     container.classList.add("ad-live");
   }
