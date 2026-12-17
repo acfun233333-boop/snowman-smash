@@ -136,6 +136,17 @@
   const dailyGoal = 100;
   let dailyHits = SafeStore.getInt('snowman_daily_' + todayKey, 0);
 
+  // Viral Friend Challenge Loop (?from=Name&target=12500)
+  const urlParams = new URLSearchParams(window.location.search);
+  const challengerName = (urlParams.get('from') || '').replace(/[<>]/g, '').slice(0, 20);
+  const challengeTarget = parseInt(urlParams.get('target') || '0', 10);
+  let challengeBeaten = false;
+  if (challengerName && challengeTarget > 0) {
+    setTimeout(() => {
+      showToast(`🎯 ${challengerName} challenged you to beat ${challengeTarget.toLocaleString()} pts!`);
+    }, 600);
+  }
+
   // Runtime state
   let W = 960;
   let H = 540;
@@ -234,9 +245,23 @@
     if (elScore) elScore.textContent = score.toLocaleString();
     if (elBestCombo) elBestCombo.textContent = bestCombo + 'x';
     if (elChallengeText && elChallengeProg) {
-      elChallengeText.textContent = I18N.goalLabel.replace('{goal}', dailyGoal);
-      const pct = Math.min(100, Math.round((dailyHits / dailyGoal) * 100));
-      elChallengeProg.textContent = dailyHits >= dailyGoal ? `${I18N.goalDone} (${dailyHits}/${dailyGoal})` : `${dailyHits}/${dailyGoal} (${pct}%)`;
+      if (challengerName && challengeTarget > 0) {
+        elChallengeText.textContent = `🏆 Friend Challenge from ${challengerName}: Beat ${challengeTarget.toLocaleString()} pts!`;
+        if (score > challengeTarget) {
+          elChallengeProg.textContent = `BEATEN! (${score.toLocaleString()} pts) — Click Share to send back!`;
+          if (!challengeBeaten) {
+            challengeBeaten = true;
+            window.SoundFX.unlock();
+            showToast(`🎉 You beat ${challengerName}'s score! Click Share to send your revenge link!`);
+          }
+        } else {
+          elChallengeProg.textContent = `${score.toLocaleString()} / ${challengeTarget.toLocaleString()} pts`;
+        }
+      } else {
+        elChallengeText.textContent = I18N.goalLabel.replace('{goal}', dailyGoal);
+        const pct = Math.min(100, Math.round((dailyHits / dailyGoal) * 100));
+        elChallengeProg.textContent = dailyHits >= dailyGoal ? `${I18N.goalDone} (${dailyHits}/${dailyGoal})` : `${dailyHits}/${dailyGoal} (${pct}%)`;
+      }
     }
   }
 
@@ -1099,9 +1124,12 @@
   }
   if (btnShare) {
     btnShare.addEventListener('click', () => {
-      const text = `I scored ${score.toLocaleString()} points (${bestCombo}x max combo, ${totalHits} hits) in Snowman Smash! Can you beat me? ${window.location.href}`;
+      const nick = (SafeStore.get('snowman_nick', 'Santa') || 'Santa').trim();
+      const baseUrl = window.location.origin + window.location.pathname;
+      const viralUrl = `${baseUrl}?from=${encodeURIComponent(nick)}&target=${Math.max(100, score)}`;
+      const text = `☃️ I scored ${score.toLocaleString()} pts (${bestCombo}x combo) in Snowman Smash! Think you can beat me? Play my challenge link: ${viralUrl}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(I18N.copied)).catch(() => showToast(text));
+        navigator.clipboard.writeText(text).then(() => showToast('Challenge link copied! Send it to friends to beat your score.')).catch(() => showToast(text));
       } else showToast(text);
     });
   }
