@@ -1,8 +1,8 @@
 // Centralized Analytics & Ads Configuration
 // Applies automatically to EN, ES, PT, JA, and Guide pages.
 window.SITE_CONFIG = {
-  // 1. Google Analytics 4 Measurement ID (optional, e.g. "G-XXXXXXXXXX")
-  ga4Id: "",
+  // 1. Google Analytics 4 Measurement ID
+  ga4Id: "G-F8TZXJ3XPX",
 
   // 2. Google AdSense Publisher ID (optional, for future AdSense upgrade)
   adsenseClient: "",
@@ -39,7 +39,8 @@ window.SITE_CONFIG = {
     container.classList.add("ad-live");
   }
 
-  if (cfg.ga4Id) {
+  if (cfg.ga4Id && !window.__GA4_INIT__) {
+    window.__GA4_INIT__ = true;
     const s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(cfg.ga4Id);
