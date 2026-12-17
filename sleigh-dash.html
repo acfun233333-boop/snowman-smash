@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google-site-verification" content="45A016v5JulVTiAPfw8WV8_ZdAjnf3reCNEuqM2Y7FA" />
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-F8TZXJ3XPX"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;window.__GA4_INIT__=true;gtag('js',new Date());gtag('config','G-F8TZXJ3XPX');</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santa Sleigh Dash — Play Free Christmas Runner Browser Game Online</title>
+  <meta name="description" content="Play Santa Sleigh Dash free in your browser! Dodge chimneys and snowstorms, collect golden gifts, and chase high scores in this fast 60fps HTML5 Christmas arcade runner.">
+  <meta name="keywords" content="santa sleigh dash, christmas runner game, free christmas browser game, unblocked holiday arcade game, html5 santa game">
+  <link rel="canonical" href="https://acfun233333-boop.github.io/snowman-smash/sleigh-dash.html">
+  <meta property="og:title" content="Santa Sleigh Dash — Free Online Christmas Arcade Runner">
+  <meta property="og:description" content="Dodge icy chimneys, grab golden presents, and survive rising holiday speed right in your browser.">
+  <meta property="og:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/favicon.svg" alt="Holiday Games">
+        <span>Holiday Mini-Games</span>
+        <span class="brand-badge">3 Free Games</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">☃️ Snowman Smash</a>
+        <a href="sleigh-dash.html" class="active">🛷 Sleigh Dash</a>
+        <a href="gift-2048.html">🎁 Gift 2048</a>
+        <a href="guide.html">Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="game-shell">
+      <div class="game-topbar">
+        <div class="stats-row">
+          <div class="stat-pill"><span class="stat-label">Score</span><span class="stat-value gold" id="sdScore">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Gifts</span><span class="stat-value ice" id="sdGifts">0</span></div>
+          <div class="stat-pill"><span class="stat-label">Best</span><span class="stat-value red" id="sdBest">0</span></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn btn-primary" id="sdStart">▶ Start / Restart</button>
+        </div>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="sdCanvas" style="width:100%;height:100%;display:block;cursor:pointer;"></canvas>
+      </div>
+    </section>
+
+    <div class="ad-slot" data-ad-slot="mid" aria-label="Advertisement"></div>
+
+    <div class="content-grid">
+      <article class="card">
+        <h1>Santa Sleigh Dash — Free Online Christmas Runner Game</h1>
+        <p>Tap, click, or press <strong>Space / Up Arrow</strong> to boost Santa's sleigh upward through a starry winter night. Dodge icy roof chimneys and storm clouds while grabbing golden presents (+50 pts each). Speed increases every 10 seconds—how far can you fly before Christmas morning?</p>
+        <h2>Play More Free Games in Our Holiday Hub</h2>
+        <div class="feature-grid">
+          <div class="feature-item"><strong><a href="index.html">☃️ Snowman Smash</a></strong>60fps ragdoll stress-relief sandbox with 12 unlockable holiday weapons &amp; 2x Shatter combos.</div>
+          <div class="feature-item"><strong><a href="gift-2048.html">🎁 Holiday Gift 2048</a></strong>Merge matching Christmas gifts from Snowflakes to the Golden Star Tree.</div>
+          <div class="feature-item"><strong><a href="https://acfun233333-boop.github.io/krillion-practice/">🦐 Krillion 25s Trivia</a></strong>Test your obscure-word recall in our daily 5-round rarity trivia trainer.</div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; 2026 Snowman Smash Holiday Hub.</div>
+      <div class="footer-links"><a href="index.html">Snowman Smash</a><a href="gift-2048.html">Gift 2048</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
+    </div>
+  </footer>
+
+  <script src="js/ads-config.js"></script>
+  <script src="js/audio.js"></script>
+  <script>
+  (function(){
+    const c = document.getElementById('sdCanvas'), ctx = c.getContext('2d');
+    const elS = document.getElementById('sdScore'), elG = document.getElementById('sdGifts'), elB = document.getElementById('sdBest');
+    let W=960, H=520, running=false, dead=false, score=0, gifts=0, best=parseInt(localStorage.getItem('sd_best')||'0',10);
+    let sy=220, sv=0, speed=4.2, tick=0, obs=[], items=[], stars=[];
+    elB.textContent = best;
+
+    function resize(){
+      const r = c.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio||1,2);
+      W = Math.max(320, Math.floor(r.width)); H = Math.max(280, Math.floor(r.height));
+      c.width = W*dpr; c.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(!stars.length) for(let i=0;i<60;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2,s:0.4+Math.random()});
+    }
+    function reset(){
+      running=true; dead=false; score=0; gifts=0; sy=H*0.42; sv=0; speed=4.4; tick=0; obs=[]; items=[];
+      elS.textContent=0; elG.textContent=0;
+    }
+    function flap(){
+      if(!running || dead){ reset(); return; }
+      sv = -7.6;
+      window.SoundFX && window.SoundFX.hit(0.6);
+    }
+    c.addEventListener('pointerdown', flap);
+    document.getElementById('sdStart').addEventListener('click', reset);
+    window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){ e.preventDefault(); flap(); }});
+
+    function loop(){
+      ctx.fillStyle='#091428'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,0.55)';
+      stars.forEach(s=>{ s.x-=s.s*(running?speed*0.35:0.4); if(s.x<0){s.x=W;s.y=Math.random()*H;} ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill(); });
+      ctx.fillStyle='#e2e8f0'; ctx.fillRect(0,H-24,W,24);
+
+      if(running && !dead){
+        tick++; speed = Math.min(9.2, 4.4 + tick*0.0012);
+        sv += 0.38; sy += sv;
+        if(tick%8===0){ score += 2; elS.textContent=score; }
+        if(tick%78===0){
+          const gap = Math.max(135, 195 - tick*0.02);
+          const topH = 45 + Math.random()*(H - gap - 115);
+          obs.push({x:W+40, top:topH, bot:topH+gap, w:54});
+          if(Math.random()<0.75) items.push({x:W+67, y:topH+gap*0.5, r:14, got:false});
+        }
+        const sx=W*0.22;
+        if(sy<18 || sy>H-42) die();
+        for(let i=obs.length-1;i>=0;i--){
+          const o=obs[i]; o.x -= speed;
+          if(sx+18>o.x && sx-18<o.x+o.w && (sy-14<o.top || sy+14>o.bot)) die();
+          if(o.x+o.w<-20) obs.splice(i,1);
+        }
+        for(let i=items.length-1;i>=0;i--){
+          const it=items[i]; it.x -= speed;
+          if(!it.got && Math.hypot(sx-it.x, sy-it.y)<30){
+            it.got=true; gifts++; score+=50; elG.textContent=gifts; elS.textContent=score;
+            window.SoundFX && window.SoundFX.bell();
+          }
+          if(it.x<-20 || it.got) items.splice(i,1);
+        }
+      }
+
+      // Draw obstacles (icy towers / brick chimneys)
+      obs.forEach(o=>{
+        ctx.fillStyle='#38bdf8'; ctx.fillRect(o.x,0,o.w,o.top);
+        ctx.fillStyle='#991b1b'; ctx.fillRect(o.x,o.bot,o.w,H-24-o.bot);
+        ctx.fillStyle='#f8fafc'; ctx.fillRect(o.x-4,o.bot,o.w+8,10);
+      });
+      // Draw gifts
+      items.forEach(it=>{
+        ctx.fillStyle='#fbbf24'; ctx.fillRect(it.x-12,it.y-12,24,24);
+        ctx.fillStyle='#e11d48'; ctx.fillRect(it.x-3,it.y-12,6,24); ctx.fillRect(it.x-12,it.y-3,24,6);
+      });
+      // Draw sleigh
+      const sx=W*0.22;
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.max(-0.4, Math.min(0.45, sv*0.05)));
+      ctx.fillStyle='#e11d48'; ctx.beginPath(); ctx.roundRect(-24,-12,48,22,8); ctx.fill();
+      ctx.fillStyle='#fbbf24'; ctx.fillRect(-26,10,52,4);
+      ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(4,-14,9,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#e11d48'; ctx.beginPath(); ctx.moveTo(-4,-18); ctx.lineTo(14,-18); ctx.lineTo(4,-30); ctx.fill();
+      ctx.restore();
+
+      if(!running || dead){
+        ctx.fillStyle='rgba(7,14,28,0.62)'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#fff'; ctx.font='900 32px sans-serif'; ctx.textAlign='center';
+        ctx.fillText(dead ? `CRASHED! SCORE: ${score}` : 'SANTA SLEIGH DASH', W/2, H/2-12);
+        ctx.fillStyle='#38bdf8'; ctx.font='700 18px sans-serif';
+        ctx.fillText('Click, Tap, or Press SPACE to Fly!', W/2, H/2+26);
+        ctx.textAlign='left';
+      }
+      requestAnimationFrame(loop);
+    }
+    function die(){
+      dead=true; window.SoundFX && window.SoundFX.boom();
+      if(score>best){ best=score; localStorage.setItem('sd_best',String(best)); elB.textContent=best; }
+    }
+    window.addEventListener('resize', resize); resize(); loop();
+  })();
+  </script>
+</body>
+</html>
