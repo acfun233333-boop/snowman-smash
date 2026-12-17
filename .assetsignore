@@ -1,0 +1,15 @@
+.git
+.git/**
+.wrangler
+.wrangler/**
+.assetsignore
+.gitignore
+.dev.vars*
+.env*
+wrangler.jsonc
+MORNING_HANDOFF.md
+DEPLOY_GUIDE.md
+*.py
+*.pyc
+*.log
+*.tmp

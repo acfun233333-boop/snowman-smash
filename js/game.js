@@ -82,20 +82,59 @@
     'Okay, that combo was clean.'
   ];
 
+  // Safe storage wrapper for cross-origin sandboxed iframes (itch.io / embed), Private Mode, and malformed data
+  const SafeStore = {
+    get(key, fallback = null) {
+      try {
+        const v = window.localStorage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (_) {
+        return fallback;
+      }
+    },
+    set(key, val) {
+      try {
+        window.localStorage.setItem(key, String(val));
+      } catch (_) {}
+    },
+    getInt(key, fallback = 0) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (raw === null) return fallback;
+        const n = parseInt(raw, 10);
+        return Number.isFinite(n) && n >= 0 ? n : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    },
+    getStringArray(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+  };
+
   // Persistent state
-  let totalHits = parseInt(localStorage.getItem('snowman_hits') || '0', 10);
-  let score = parseInt(localStorage.getItem('snowman_score') || '0', 10);
-  let bestCombo = parseInt(localStorage.getItem('snowman_best_combo') || '0', 10);
-  let shatterCount = parseInt(localStorage.getItem('snowman_shatters') || '0', 10);
-  let vortexCount = parseInt(localStorage.getItem('snowman_vortex') || '0', 10);
-  let unlockedSet = new Set(JSON.parse(localStorage.getItem('snowman_unlocked') || '["grab","snowball","bat","bomb"]'));
-  let achSet = new Set(JSON.parse(localStorage.getItem('snowman_ach') || '[]'));
-  let currentSkin = localStorage.getItem('snowman_skin') || 'classic';
+  let totalHits = SafeStore.getInt('snowman_hits', 0);
+  let score = SafeStore.getInt('snowman_score', 0);
+  let bestCombo = SafeStore.getInt('snowman_best_combo', 0);
+  let shatterCount = SafeStore.getInt('snowman_shatters', 0);
+  let vortexCount = SafeStore.getInt('snowman_vortex', 0);
+  let unlockedSet = new Set(SafeStore.getStringArray('snowman_unlocked', ['grab', 'snowball', 'bat', 'bomb']));
+  ['grab', 'snowball', 'bat', 'bomb'].forEach((id) => unlockedSet.add(id));
+  let achSet = new Set(SafeStore.getStringArray('snowman_ach', []));
+  const rawSavedSkin = SafeStore.get('snowman_skin', 'classic');
+  let currentSkin = SKINS.some((s) => s.id === rawSavedSkin) ? rawSavedSkin : 'classic';
   let currentWeapon = 'grab';
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const dailyGoal = 100;
-  let dailyHits = parseInt(localStorage.getItem('snowman_daily_' + todayKey) || '0', 10);
+  let dailyHits = SafeStore.getInt('snowman_daily_' + todayKey, 0);
 
   // Runtime state
   let W = 960;
@@ -179,15 +218,15 @@
   }
 
   function saveState() {
-    localStorage.setItem('snowman_hits', String(totalHits));
-    localStorage.setItem('snowman_score', String(score));
-    localStorage.setItem('snowman_best_combo', String(bestCombo));
-    localStorage.setItem('snowman_shatters', String(shatterCount));
-    localStorage.setItem('snowman_vortex', String(vortexCount));
-    localStorage.setItem('snowman_unlocked', JSON.stringify(Array.from(unlockedSet)));
-    localStorage.setItem('snowman_ach', JSON.stringify(Array.from(achSet)));
-    localStorage.setItem('snowman_skin', currentSkin);
-    localStorage.setItem('snowman_daily_' + todayKey, String(dailyHits));
+    SafeStore.set('snowman_hits', totalHits);
+    SafeStore.set('snowman_score', score);
+    SafeStore.set('snowman_best_combo', bestCombo);
+    SafeStore.set('snowman_shatters', shatterCount);
+    SafeStore.set('snowman_vortex', vortexCount);
+    SafeStore.set('snowman_unlocked', JSON.stringify(Array.from(unlockedSet)));
+    SafeStore.set('snowman_ach', JSON.stringify(Array.from(achSet)));
+    SafeStore.set('snowman_skin', currentSkin);
+    SafeStore.set('snowman_daily_' + todayKey, dailyHits);
   }
 
   function updateUI() {

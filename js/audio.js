@@ -1,8 +1,22 @@
 // Procedural Web Audio API sound effects (zero external assets, never 404s)
+function safeAudioGet(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
+}
+
+function safeAudioSet(key, val) {
+  try {
+    window.localStorage.setItem(key, val);
+  } catch (_) {}
+}
+
 class SoundFX {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem('snowman_muted') === '1';
+    this.muted = safeAudioGet('snowman_muted') === '1';
   }
 
   ensure() {
@@ -19,7 +33,7 @@ class SoundFX {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem('snowman_muted', this.muted ? '1' : '0');
+    safeAudioSet('snowman_muted', this.muted ? '1' : '0');
     return this.muted;
   }
 

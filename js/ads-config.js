@@ -17,25 +17,39 @@ window.SITE_CONFIG = {
   if (!cfg) return;
 
   function injectHtmlWithScripts(container, html) {
+    if (!container || !html || !String(html).trim()) return;
     container.innerHTML = "";
-    const tpl = document.createElement("template");
-    tpl.innerHTML = html.trim();
-    const nodes = Array.from(tpl.content.childNodes);
-    const scripts = [];
-    // Insert containers/markup first so async ad scripts always find their target div
-    nodes.forEach((node) => {
-      if (node.tagName === "SCRIPT") {
-        scripts.push(node);
-      } else {
-        container.appendChild(node.cloneNode(true));
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+    frame.setAttribute("referrerpolicy", "no-referrer");
+    frame.setAttribute("loading", "lazy");
+    frame.setAttribute("scrolling", "no");
+    frame.setAttribute("title", "Sponsored Content");
+    frame.style.width = "100%";
+    frame.style.minHeight = "110px";
+    frame.style.border = "0";
+    frame.style.overflow = "hidden";
+    frame.style.background = "transparent";
+    frame.srcdoc = [
+      "<!DOCTYPE html><html><head><meta charset=\"utf-8\">",
+      "<meta name=\"referrer\" content=\"no-referrer\">",
+      "<base target=\"_blank\">",
+      "<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;justify-content:center;align-items:center;font-family:sans-serif;}</style>",
+      "</head><body>",
+      String(html).trim(),
+      "<script>",
+      "(function(){function sync(){var h=document.documentElement.scrollHeight||document.body.scrollHeight||0;if(h>0){parent.postMessage({type:'snowman-ad-resize',height:h},'*');}}",
+      "window.addEventListener('load',sync);if(window.ResizeObserver){new ResizeObserver(sync).observe(document.body);}else{setInterval(sync,800);}})();",
+      "<\/script></body></html>"
+    ].join("");
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== frame.contentWindow || !ev.data || ev.data.type !== "snowman-ad-resize") return;
+      const h = Number(ev.data.height);
+      if (Number.isFinite(h) && h >= 60) {
+        frame.style.height = Math.min(420, Math.ceil(h)) + "px";
       }
     });
-    scripts.forEach((node) => {
-      const s = document.createElement("script");
-      Array.from(node.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
-      if (node.textContent) s.textContent = node.textContent;
-      container.appendChild(s);
-    });
+    container.appendChild(frame);
     container.classList.add("ad-live");
   }
 

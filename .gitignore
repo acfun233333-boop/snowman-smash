@@ -1,0 +1,12 @@
+.git/
+.git/**
+.wrangler/
+.wrangler/**
+.dev.vars*
+.env*
+MORNING_HANDOFF.md
+DEPLOY_GUIDE.md
+*.py
+*.pyc
+*.log
+*.tmp
