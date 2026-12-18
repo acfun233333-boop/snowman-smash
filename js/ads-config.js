@@ -7,7 +7,9 @@ window.SITE_CONFIG = {
   // 2. Google AdSense Publisher ID (optional, for future AdSense upgrade)
   adsenseClient: "",
 
-  // 3. Active Adsterra Native Banner (deployed below game canvas on EN / ES / PT / JA / Guide)
+  // 3. Active Adsterra Ads:
+  //    - 728x90 Leaderboard Banner (58e7ec0127e7b1b1457c7a83a70e2176) is inline-rendered in HTML for synchronous atOptions support.
+  //    - Native Banner (1bdbbdad6a2acc6546c24332c0c0223d) is deployed below game canvas on EN / ES / PT / JA / ZH / Guide.
   customBannerTopHtml: "",
   customBannerMidHtml: '<div id="container-1bdbbdad6a2acc6546c24332c0c0223d"></div><script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/1bdbbdad6a2acc6546c24332c0c0223d"><\/script>'
 };
