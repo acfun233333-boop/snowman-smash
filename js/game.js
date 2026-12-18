@@ -1,22 +1,92 @@
-// Snowman Smash v2 — 60fps Verlet Ragdoll Sandbox (12 Weapons, 3 Skins, 8 Achievements, Poster Export, i18n)
+// Snowman Smash v3 — Destructible Ragdoll Sandbox + 60s Arcade Boss Rush + Pinball Props + Fever Mode
 (function () {
   const canvas = document.getElementById('gameCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
 
+  const IS_ZH = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+
   const I18N = Object.assign({
     goalLabel: 'Daily Workshop Goal: Land {goal} hits today',
     goalDone: 'Completed!',
-    hintStart: 'Drag & fling the snowman, or pick a holiday weapon below!',
+    hintStart: 'Drag & fling into bumpers, or hold Snowball / pick a weapon below!',
     soundOn: '🔊 Sound',
     soundOff: '🔇 Muted',
-    freshBuilt: 'Fresh snowman built!',
+    freshBuilt: 'Fresh snowman dropped in!',
     copied: 'Score copied! Paste it to challenge friends.',
     posterSaved: 'Score poster saved! Share it on Reddit or X.',
     unlockedWeapon: 'Unlocked {icon} {name}!',
     needMoreHits: 'Need {n} more hits to unlock {name}!',
     achUnlocked: 'Achievement Unlocked: {title}!'
   }, window.GAME_I18N || {});
+
+  const UI_TXT = IS_ZH ? {
+    modeLabel: '模式',
+    sandbox: '☃️ 自由沙盒',
+    arcade: '⏱️ 60秒街机',
+    propsLabel: '场景机关',
+    trampoline: '🦘 蹦床',
+    bumper: '🔔 弹珠柱',
+    tnt: '🧨 炸药盒',
+    pinata: '🎈 彩蛋气球',
+    chaosAll: '🎪 全开狂欢',
+    arcadeStart: '⏱️ 60秒街机开始！全 12 种武器已临时解锁，打碎雪人可续时 +3秒！',
+    sandboxStart: '☃️ 已切换回自由沙盒模式！',
+    feverOn: '🔥 FEVER 暴走！8秒双倍分数 + 武器强化！',
+    smashed: '💥 粉碎！',
+    bossSmashed: '👑 BOSS 粉碎！',
+    armorBreak: '🛡️ 破甲！',
+    pinataPop: '🎈 彩蛋爆奖！',
+    timeUp: '⏱️ 时间到！街机挑战结束',
+    arcadeSub: '本局战绩结算（历史最高：{best} 分）',
+    statScore: '街机总分',
+    statSmashed: '击碎雪人',
+    statWave: '最高波次',
+    statCombo: '最高连击',
+    btnReplay: '🔥 再来一局',
+    btnBackSandbox: '☃️ 回沙盒',
+    btnCopyRun: '📋 复制战绩',
+    varClassic: '经典雪人',
+    varArmored: '❄️ 冰甲重装雪人',
+    varGolden: '✨ 黄金土豪雪人 (3x分)',
+    varBoss: '👑 巨型圣诞 BOSS',
+    wavePrefix: '第 {w} 波',
+    feverBar: 'FEVER 狂暴',
+    feverActive: '🔥 FEVER 2X 暴走中'
+  } : {
+    modeLabel: 'Mode',
+    sandbox: '☃️ Sandbox',
+    arcade: '⏱️ 60s Arcade',
+    propsLabel: 'Props',
+    trampoline: '🦘 Trampolines',
+    bumper: '🔔 Bumpers',
+    tnt: '🧨 TNT Crates',
+    pinata: '🎈 Piñata',
+    chaosAll: '🎪 Full Chaos',
+    arcadeStart: '⏱️ 60s Arcade Started! All 12 weapons unlocked — smash snowmen for +3s!',
+    sandboxStart: '☃️ Switched to Free Sandbox Mode!',
+    feverOn: '🔥 FEVER MODE! 2X Score + Supercharged Weapons for 8s!',
+    smashed: '💥 SMASHED!',
+    bossSmashed: '👑 BOSS SMASHED!',
+    armorBreak: '🛡️ ARMOR BREAK!',
+    pinataPop: '🎈 PIÑATA BONUS!',
+    timeUp: '⏱️ Time Up! Arcade Run Complete',
+    arcadeSub: 'Workshop Rush Summary (Best: {best} pts)',
+    statScore: 'Arcade Score',
+    statSmashed: 'Smashed',
+    statWave: 'Wave Reached',
+    statCombo: 'Max Combo',
+    btnReplay: '🔥 Play Again',
+    btnBackSandbox: '☃️ Sandbox',
+    btnCopyRun: '📋 Copy Score',
+    varClassic: 'Snowman',
+    varArmored: '❄️ Armored Ice Snowman',
+    varGolden: '✨ Golden Piñata (3x Pts)',
+    varBoss: '👑 MEGA SANTA BOSS',
+    wavePrefix: 'WAVE {w}',
+    feverBar: 'FEVER',
+    feverActive: '🔥 FEVER 2X ACTIVE'
+  };
 
   // UI Elements
   const elHits = document.getElementById('statHits');
@@ -35,21 +105,22 @@
   const btnFullscreen = document.getElementById('btnFullscreen');
   const btnShare = document.getElementById('btnShare');
   const btnPoster = document.getElementById('btnPoster');
+  const stageWrap = canvas.parentElement;
 
-  // 12 Holiday Weapons (perfect 6x2 desktop / 4x3 mobile grid)
+  // 12 Holiday Weapons — snappier unlock curve in Sandbox, all unlocked in 60s Arcade!
   const WEAPONS = [
-    { id: 'grab', icon: '🖐️', name: 'Grab & Fling', req: 0, desc: 'Drag and slam into walls!' },
-    { id: 'snowball', icon: '❄️', name: 'Snowball', req: 0, desc: 'Rapid-fire icy snowballs.' },
-    { id: 'bat', icon: '🍬', name: 'Candy Bat', req: 0, desc: 'Heavy swing with big knockback.' },
+    { id: 'grab', icon: '🖐️', name: 'Grab & Fling', req: 0, desc: 'Drag and slam into walls & bumpers!' },
+    { id: 'snowball', icon: '❄️', name: 'Snowball', req: 0, desc: 'Hold for rapid-fire icy snowballs.' },
+    { id: 'bat', icon: '🍬', name: 'Candy Bat', req: 0, desc: 'Heavy swing with big knockback & armor break.' },
     { id: 'bomb', icon: '💣', name: 'Ginger Bomb', req: 0, desc: 'Explosive gingerbread charge.' },
-    { id: 'icicle', icon: '🧊', name: 'Icicle Rain', req: 30, desc: 'Drops 5 sharp icicles.' },
-    { id: 'hammer', icon: '🔔', name: 'Bell Hammer', req: 65, desc: 'Instant jingle shockwave.' },
-    { id: 'blower', icon: '💨', name: 'Snowblower', req: 110, desc: 'Hold for turbo wind stream.' },
-    { id: 'gift', icon: '🎁', name: 'Gift Cluster', req: 165, desc: 'Splits into 4 mini present bombs!' },
-    { id: 'freeze', icon: '🥶', name: 'Freeze Ray', req: 225, desc: 'Freezes snowman for 2x shatter crits!' },
-    { id: 'laser', icon: '⭐', name: 'Star Laser', req: 290, desc: 'Christmas tree-top orbital beam!' },
-    { id: 'rocket', icon: '🎆', name: 'Firework', req: 360, desc: 'Homing New Year rocket.' },
-    { id: 'blackhole', icon: '🌀', name: 'Black Hole', req: 450, desc: 'Vortex ornament that launches!' }
+    { id: 'icicle', icon: '🧊', name: 'Icicle Rain', req: 15, desc: 'Drops 5 sharp icicles from above.' },
+    { id: 'hammer', icon: '🔔', name: 'Bell Hammer', req: 30, desc: 'Instant jingle shockwave.' },
+    { id: 'blower', icon: '💨', name: 'Snowblower', req: 50, desc: 'Hold for turbo wind stream.' },
+    { id: 'gift', icon: '🎁', name: 'Gift Cluster', req: 75, desc: 'Splits into 4 mini present bombs!' },
+    { id: 'freeze', icon: '🥶', name: 'Freeze Ray', req: 100, desc: 'Freezes snowman for 2x shatter crits!' },
+    { id: 'laser', icon: '⭐', name: 'Star Laser', req: 130, desc: 'Christmas tree-top orbital beam!' },
+    { id: 'rocket', icon: '🎆', name: 'Firework', req: 165, desc: 'Homing New Year rocket.' },
+    { id: 'blackhole', icon: '🌀', name: 'Black Hole', req: 200, desc: 'Vortex ornament that launches!' }
   ];
 
   const SKINS = [
@@ -60,13 +131,13 @@
 
   const ACHIEVEMENTS = [
     { id: 'first_blood', icon: '❄️', title: 'First Melt', check: () => totalHits >= 1 },
+    { id: 'first_smash', icon: '💥', title: 'Snowman Smasher', check: () => totalSmashed >= 1 },
     { id: 'combo_10', icon: '🔥', title: '10x Holiday Combo', check: () => bestCombo >= 10 },
     { id: 'combo_25', icon: '⚡', title: '25x Workshop Chaos', check: () => bestCombo >= 25 },
     { id: 'shatter', icon: '💎', title: 'Ice Shatterer', check: () => shatterCount >= 1 },
     { id: 'daily_done', icon: '🎯', title: 'Daily Goal Champ', check: () => dailyHits >= dailyGoal },
     { id: 'score_5k', icon: '🏆', title: '5,000+ Score', check: () => score >= 5000 },
-    { id: 'all_weapons', icon: '🎄', title: 'Full Arsenal (12/12)', check: () => unlockedSet.size >= WEAPONS.length },
-    { id: 'blackhole_fan', icon: '🌀', title: 'Vortex Master', check: () => vortexCount >= 1 }
+    { id: 'all_weapons', icon: '🎄', title: 'Full Arsenal (12/12)', check: () => unlockedSet.size >= WEAPONS.length }
   ];
 
   const QUIPS = [
@@ -79,16 +150,16 @@
     'Is it January yet?!',
     'Ouch! Right in the buttons!',
     'Freeze? I AM snow!',
-    'Okay, that combo was clean.'
+    'Okay, that combo was clean.',
+    'Wait—is that a trampoline?!',
+    'Stop bouncing me!!'
   ];
 
-
-  const IS_ZH_SNOWMAN = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  if (IS_ZH_SNOWMAN) {
+  if (IS_ZH) {
     const W_ZH = {
-      grab: ['抓起猛甩', '拖拽雪人狠狠撞墙！'],
-      snowball: ['雪球连发', '快速连射冰凉雪球。'],
-      bat: ['糖果球棒', '重挥击飞，超高击退。'],
+      grab: ['抓起猛甩', '拖拽雪人狠狠砸墙和弹珠柱！'],
+      snowball: ['雪球连发', '按住即可高速连射冰凉雪球。'],
+      bat: ['糖果球棒', '重挥击飞，超高击退+破甲。'],
       bomb: ['姜饼炸弹', '高爆姜饼定时炸药。'],
       icicle: ['冰锥暴雨', '召唤 5 根尖锐冰锥落下。'],
       hammer: ['铃铛大锤', '瞬间释放叮当冲击波。'],
@@ -104,13 +175,13 @@
     SKINS.forEach((s) => { if (S_ZH[s.id]) s.label = S_ZH[s.id]; });
     const A_ZH = {
       first_blood: '初次融化',
+      first_smash: '彻底打碎！',
       combo_10: '10 倍节日连击',
       combo_25: '25 倍工坊大乱斗',
       shatter: '碎冰大师',
       daily_done: '每日目标达人',
       score_5k: '突破 5,000 分',
-      all_weapons: '全武器收藏 (12/12)',
-      blackhole_fan: '黑洞漩涡大师'
+      all_weapons: '全武器收藏 (12/12)'
     };
     ACHIEVEMENTS.forEach((a) => { if (A_ZH[a.id]) a.title = A_ZH[a.id]; });
     QUIPS.splice(0, QUIPS.length,
@@ -123,24 +194,19 @@
       '一月份还没到吗？！',
       '哎哟！正中纽扣！',
       '想冻住我？我本来就是雪！',
-      '行吧，这波连击确实帅。'
+      '行吧，这波连击确实帅。',
+      '救命！这蹦床太弹了！',
+      '别把我往炸药盒里甩啊！'
     );
   }
 
-  // Safe storage wrapper for cross-origin sandboxed iframes (itch.io / embed), Private Mode, and malformed data
+  // Safe storage wrapper
   const SafeStore = {
     get(key, fallback = null) {
-      try {
-        const v = window.localStorage.getItem(key);
-        return v === null ? fallback : v;
-      } catch (_) {
-        return fallback;
-      }
+      try { const v = window.localStorage.getItem(key); return v === null ? fallback : v; } catch (_) { return fallback; }
     },
     set(key, val) {
-      try {
-        window.localStorage.setItem(key, String(val));
-      } catch (_) {}
+      try { window.localStorage.setItem(key, String(val)); } catch (_) {}
     },
     getInt(key, fallback = 0) {
       try {
@@ -148,9 +214,7 @@
         if (raw === null) return fallback;
         const n = parseInt(raw, 10);
         return Number.isFinite(n) && n >= 0 ? n : fallback;
-      } catch (_) {
-        return fallback;
-      }
+      } catch (_) { return fallback; }
     },
     getStringArray(key, fallback) {
       try {
@@ -158,16 +222,16 @@
         if (!raw) return fallback;
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : fallback;
-      } catch (_) {
-        return fallback;
-      }
+      } catch (_) { return fallback; }
     }
   };
 
   // Persistent state
   let totalHits = SafeStore.getInt('snowman_hits', 0);
+  let totalSmashed = SafeStore.getInt('snowman_smashed', 0);
   let score = SafeStore.getInt('snowman_score', 0);
   let bestCombo = SafeStore.getInt('snowman_best_combo', 0);
+  let arcadeBest = SafeStore.getInt('snowman_arcade_best', 0);
   let shatterCount = SafeStore.getInt('snowman_shatters', 0);
   let vortexCount = SafeStore.getInt('snowman_vortex', 0);
   let unlockedSet = new Set(SafeStore.getStringArray('snowman_unlocked', ['grab', 'snowball', 'bat', 'bomb']));
@@ -181,7 +245,7 @@
   const dailyGoal = 100;
   let dailyHits = SafeStore.getInt('snowman_daily_' + todayKey, 0);
 
-  // Viral Friend Challenge Loop (?from=Name&target=12500)
+  // Viral Friend Challenge Loop
   const urlParams = new URLSearchParams(window.location.search);
   const challengerName = (urlParams.get('from') || '').replace(/[<>]/g, '').slice(0, 20);
   const challengeTarget = parseInt(urlParams.get('target') || '0', 10);
@@ -195,28 +259,172 @@
   // Runtime state
   let W = 960;
   let H = 540;
+  let frameTick = 0;
   let combo = 0;
   let comboTimer = 0;
-  let shake = 0;
+  let trauma = 0;
   let hitStop = 0;
+  let flashAlpha = 0;
+  let flashColor = '#ffffff';
   let freezeTimer = 0;
   let quipText = '';
   let quipTimer = 0;
   let toastTimer = 0;
 
+  // Fever system
+  let fever = 0; // 0..100
+  let feverTimer = 0; // frames (>0 means active)
+
+  // Mode & Arcade state
+  let gameMode = 'sandbox'; // 'sandbox' | 'arcade'
+  let arcadeTime = 60;
+  let arcadeLastSec = 60;
+  let arcadeScore = 0;
+  let arcadeSmashed = 0;
+  let arcadeWave = 1;
+  let arcadeBestCombo = 0;
+  let arcadeEnded = false;
+
+  // Snowman state
+  let waveCount = 1;
+  let snowmanVariant = 'classic'; // 'classic' | 'armored' | 'golden' | 'boss'
+  let snowmanHP = 120;
+  let snowmanMaxHP = 120;
+  let snowmanSmashed = false;
+  let respawnTimer = 0;
+  let hatDetached = false;
+  let armsDetached = false;
+
+  // Arena Interactive Props (enabled by default: trampolines, bumpers, pinata so first 5s are lively!)
+  const propsEnabled = {
+    trampoline: true,
+    bumper: true,
+    tnt: false,
+    pinata: true
+  };
+  let bumpers = [];
+  let tntCrates = [];
+  let pinata = null;
+  let pinataRespawn = 0;
+
   let pointer = { x: W / 2, y: H / 2, down: false, prevX: W / 2, prevY: H / 2 };
   let grabbedNode = null;
-  let blowerTick = 0;
+  let holdTick = 0;
 
   let nodes = [];
   let sticks = [];
+  let debris = [];
   let projectiles = [];
   let particles = [];
   let floaters = [];
   let shockwaves = [];
+  let slashes = [];
+  let splats = [];
   let blackHoles = [];
   let lasers = [];
   let bgSnow = [];
+
+  // Inject v3 Mode & Props Bar + Arcade Summary Overlay (works across all 6 localized HTML pages!)
+  let elModePropBar = null;
+  let elArcadeOverlay = null;
+  function mountDynamicUI() {
+    if (elWeaponDock && !document.getElementById('modePropBar')) {
+      elModePropBar = document.createElement('div');
+      elModePropBar.id = 'modePropBar';
+      elModePropBar.className = 'mode-prop-bar';
+      elWeaponDock.parentElement.insertBefore(elModePropBar, elWeaponDock);
+    }
+    if (stageWrap && !document.getElementById('arcadeOverlay')) {
+      elArcadeOverlay = document.createElement('div');
+      elArcadeOverlay.id = 'arcadeOverlay';
+      elArcadeOverlay.className = 'arcade-overlay';
+      stageWrap.appendChild(elArcadeOverlay);
+    }
+    renderModePropBar();
+  }
+
+  function renderModePropBar() {
+    if (!elModePropBar) return;
+    const allPropsOn = propsEnabled.trampoline && propsEnabled.bumper && propsEnabled.tnt && propsEnabled.pinata;
+    elModePropBar.innerHTML = `
+      <div class="mode-group">
+        <span class="bar-label">${UI_TXT.modeLabel}:</span>
+        <button type="button" class="mode-btn ${gameMode === 'sandbox' ? 'active' : ''}" data-mode="sandbox">${UI_TXT.sandbox}</button>
+        <button type="button" class="mode-btn arcade ${gameMode === 'arcade' ? 'active' : ''}" data-mode="arcade">${UI_TXT.arcade}</button>
+      </div>
+      <div class="prop-group">
+        <span class="bar-label">${UI_TXT.propsLabel}:</span>
+        <button type="button" class="prop-btn ${propsEnabled.trampoline ? 'active' : ''}" data-prop="trampoline">${UI_TXT.trampoline}</button>
+        <button type="button" class="prop-btn ${propsEnabled.bumper ? 'active' : ''}" data-prop="bumper">${UI_TXT.bumper}</button>
+        <button type="button" class="prop-btn ${propsEnabled.tnt ? 'active' : ''}" data-prop="tnt">${UI_TXT.tnt}</button>
+        <button type="button" class="prop-btn ${propsEnabled.pinata ? 'active' : ''}" data-prop="pinata">${UI_TXT.pinata}</button>
+        <button type="button" class="prop-btn chaos ${allPropsOn ? 'active' : ''}" data-prop="chaos">${UI_TXT.chaosAll}</button>
+      </div>
+    `;
+    elModePropBar.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-mode');
+        if (m === 'arcade') startArcadeMode();
+        else switchToSandbox();
+      });
+    });
+    elModePropBar.querySelectorAll('[data-prop]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-prop');
+        if (p === 'chaos') {
+          const next = !(propsEnabled.trampoline && propsEnabled.bumper && propsEnabled.tnt && propsEnabled.pinata);
+          propsEnabled.trampoline = next;
+          propsEnabled.bumper = next;
+          propsEnabled.tnt = next;
+          propsEnabled.pinata = next;
+        } else {
+          propsEnabled[p] = !propsEnabled[p];
+        }
+        rebuildProps();
+        renderModePropBar();
+        window.SoundFX.hit(0.6);
+      });
+    });
+  }
+
+  function rebuildProps() {
+    bumpers = propsEnabled.bumper ? [
+      { x: W * 0.22, y: H * 0.34, r: 24, pulse: 0, color: '#f43f5e' },
+      { x: W * 0.78, y: H * 0.34, r: 24, pulse: 0, color: '#38bdf8' },
+      { x: W * 0.5, y: H * 0.22, r: 22, pulse: 0, color: '#fbbf24' }
+    ] : [];
+
+    tntCrates = propsEnabled.tnt ? [
+      { x: W * 0.16, y: H - 44, r: 20, alive: true, respawn: 0 },
+      { x: W * 0.84, y: H - 44, r: 20, alive: true, respawn: 0 }
+    ] : [];
+
+    if (propsEnabled.pinata) {
+      if (!pinata) spawnPinata();
+    } else {
+      pinata = null;
+    }
+  }
+
+  function spawnPinata() {
+    pinata = {
+      x: Math.random() < 0.5 ? 60 : W - 60,
+      y: Math.max(78, H * 0.19),
+      vx: Math.random() < 0.5 ? 2.1 : -2.1,
+      r: 22,
+      bob: Math.random() * Math.PI * 2
+    };
+  }
+
+  function getTrampolines() {
+    if (!propsEnabled.trampoline) return [];
+    const tw = Math.min(130, W * 0.16);
+    return [
+      { x: W * 0.24 - tw / 2, y: H - 30, w: tw, h: 12, bounceAnim: 0 },
+      { x: W * 0.76 - tw / 2, y: H - 30, w: tw, h: 12, bounceAnim: 0 }
+    ];
+  }
+  let trampolines = [];
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -227,12 +435,14 @@
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (bgSnow.length === 0) initBgSnow();
-    if (nodes.length === 0) spawnSnowman();
+    trampolines = getTrampolines();
+    rebuildProps();
+    if (nodes.length === 0) spawnSnowman(false);
   }
 
   function initBgSnow() {
     bgSnow = [];
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 70; i++) {
       bgSnow.push({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -243,26 +453,155 @@
     }
   }
 
-  function spawnSnowman() {
+  function pickVariant(wave) {
+    if (wave % 4 === 0) return 'boss';
+    if (wave % 4 === 3) return 'golden';
+    if (wave % 4 === 2) return 'armored';
+    return 'classic';
+  }
+
+  function getVariantLabel(v) {
+    if (v === 'boss') return UI_TXT.varBoss;
+    if (v === 'golden') return UI_TXT.varGolden;
+    if (v === 'armored') return UI_TXT.varArmored;
+    return UI_TXT.varClassic;
+  }
+
+  function spawnSnowman(dropFromTop = true) {
+    const wv = gameMode === 'arcade' ? arcadeWave : waveCount;
+    snowmanVariant = pickVariant(wv);
+    const scale = snowmanVariant === 'boss' ? 1.28 : 1.0;
+    const baseHpMap = { classic: 110, armored: 175, golden: 105, boss: 290 };
+    snowmanMaxHP = Math.round(baseHpMap[snowmanVariant] * (1 + (wv - 1) * 0.08));
+    snowmanHP = snowmanMaxHP;
+    snowmanSmashed = false;
+    respawnTimer = 0;
+    hatDetached = false;
+    armsDetached = false;
+    grabbedNode = null;
+
     const cx = W * 0.5;
-    const baseY = H * 0.65;
+    const baseY = dropFromTop ? Math.max(130, H * 0.3) : H * 0.65;
+    const rBase = Math.round(42 * scale);
+    const rTorso = Math.round(32 * scale);
+    const rHead = Math.round(23 * scale);
+    const d1 = Math.round(62 * scale);
+    const d2 = Math.round(50 * scale);
+    const dArm = Math.round(54 * scale);
+    const dHat = Math.round(30 * scale);
+
+    const makeNode = (id, x, y, r, mass) => ({
+      id, x, y, ox: x, oy: dropFromTop ? y - 6 : y, r, mass: mass * scale, flash: 0, sq: 0
+    });
+
     nodes = [
-      { id: 'base', x: cx, y: baseY, ox: cx, oy: baseY, r: 42, mass: 2.2 },
-      { id: 'torso', x: cx, y: baseY - 62, ox: cx, oy: baseY - 62, r: 32, mass: 1.5 },
-      { id: 'head', x: cx, y: baseY - 112, ox: cx, oy: baseY - 112, r: 23, mass: 1.0 },
-      { id: 'lhand', x: cx - 54, y: baseY - 66, ox: cx - 54, oy: baseY - 66, r: 8, mass: 0.4 },
-      { id: 'rhand', x: cx + 54, y: baseY - 66, ox: cx + 54, oy: baseY - 66, r: 8, mass: 0.4 },
-      { id: 'hat', x: cx, y: baseY - 142, ox: cx, oy: baseY - 142, r: 12, mass: 0.35 }
+      makeNode('base', cx, baseY, rBase, 2.2),
+      makeNode('torso', cx, baseY - d1, rTorso, 1.5),
+      makeNode('head', cx, baseY - d1 - d2, rHead, 1.0),
+      makeNode('lhand', cx - dArm, baseY - d1 - 4, 8, 0.4),
+      makeNode('rhand', cx + dArm, baseY - d1 - 4, 8, 0.4),
+      makeNode('hat', cx, baseY - d1 - d2 - dHat, Math.round(12 * scale), 0.35)
     ];
     sticks = [
-      { a: 0, b: 1, len: 62, stiff: 0.95 },
-      { a: 1, b: 2, len: 50, stiff: 0.95 },
-      { a: 0, b: 2, len: 112, stiff: 0.25 },
-      { a: 1, b: 3, len: 54, stiff: 0.85 },
-      { a: 1, b: 4, len: 54, stiff: 0.85 },
-      { a: 2, b: 5, len: 30, stiff: 0.65 }
+      { a: 0, b: 1, len: d1, stiff: 0.95, group: 'body' },
+      { a: 1, b: 2, len: d2, stiff: 0.95, group: 'body' },
+      { a: 0, b: 2, len: d1 + d2, stiff: 0.25, group: 'body' },
+      { a: 1, b: 3, len: dArm, stiff: 0.85, group: 'arm' },
+      { a: 1, b: 4, len: dArm, stiff: 0.85, group: 'arm' },
+      { a: 2, b: 5, len: dHat, stiff: 0.65, group: 'hat' }
     ];
     freezeTimer = 0;
+    if (dropFromTop) {
+      addParticles(cx, baseY - 30, 14, snowmanVariant === 'golden' ? '#fde047' : '#f8fafc', 6, 4);
+    }
+  }
+
+  function startArcadeMode() {
+    gameMode = 'arcade';
+    arcadeTime = 60.0;
+    arcadeLastSec = 60;
+    arcadeScore = 0;
+    arcadeSmashed = 0;
+    arcadeWave = 1;
+    arcadeBestCombo = 0;
+    arcadeEnded = false;
+    combo = 0;
+    comboTimer = 0;
+    fever = 0;
+    feverTimer = 0;
+    projectiles = [];
+    blackHoles = [];
+    debris = [];
+    splats = [];
+    if (elArcadeOverlay) elArcadeOverlay.classList.remove('show');
+    if (elComboBanner) elComboBanner.classList.remove('show', 'fever');
+    trampolines = getTrampolines();
+    rebuildProps();
+    spawnSnowman(true);
+    renderModePropBar();
+    renderWeaponDock();
+    updateUI();
+    window.SoundFX.unlock();
+    showToast(UI_TXT.arcadeStart);
+  }
+
+  function switchToSandbox() {
+    gameMode = 'sandbox';
+    arcadeEnded = false;
+    if (elArcadeOverlay) elArcadeOverlay.classList.remove('show');
+    if (currentWeapon && !unlockedSet.has(currentWeapon)) currentWeapon = 'grab';
+    spawnSnowman(true);
+    renderModePropBar();
+    renderWeaponDock();
+    updateUI();
+    showToast(UI_TXT.sandboxStart);
+  }
+
+  function finishArcadeRun() {
+    arcadeEnded = true;
+    grabbedNode = null;
+    pointer.down = false;
+    if (arcadeScore > arcadeBest) {
+      arcadeBest = arcadeScore;
+      SafeStore.set('snowman_arcade_best', arcadeBest);
+    }
+    window.SoundFX.knockout(true);
+    const grade = arcadeScore >= 25000 ? 'S' : arcadeScore >= 12000 ? 'A' : arcadeScore >= 5000 ? 'B' : 'C';
+    if (elArcadeOverlay) {
+      elArcadeOverlay.innerHTML = `
+        <div class="arcade-card">
+          <div class="arcade-grade">${grade}</div>
+          <div class="arcade-title">${UI_TXT.timeUp}</div>
+          <div class="arcade-sub">${UI_TXT.arcadeSub.replace('{best}', arcadeBest.toLocaleString())}</div>
+          <div class="arcade-grid">
+            <div class="arcade-stat"><div class="arcade-stat-label">${UI_TXT.statScore}</div><div class="arcade-stat-val gold">${arcadeScore.toLocaleString()}</div></div>
+            <div class="arcade-stat"><div class="arcade-stat-label">${UI_TXT.statSmashed}</div><div class="arcade-stat-val mint">${arcadeSmashed}</div></div>
+            <div class="arcade-stat"><div class="arcade-stat-label">${UI_TXT.statWave}</div><div class="arcade-stat-val ice">${arcadeWave}</div></div>
+            <div class="arcade-stat"><div class="arcade-stat-label">${UI_TXT.statCombo}</div><div class="arcade-stat-val red">${arcadeBestCombo}x</div></div>
+          </div>
+          <div class="arcade-actions">
+            <button type="button" class="btn btn-primary" id="btnArcadeReplay">${UI_TXT.btnReplay}</button>
+            <button type="button" class="btn" id="btnArcadeCopy">${UI_TXT.btnCopyRun}</button>
+            <button type="button" class="btn" id="btnArcadeSandbox">${UI_TXT.btnBackSandbox}</button>
+          </div>
+        </div>
+      `;
+      elArcadeOverlay.classList.add('show');
+      const rBtn = document.getElementById('btnArcadeReplay');
+      const cBtn = document.getElementById('btnArcadeCopy');
+      const sBtn = document.getElementById('btnArcadeSandbox');
+      if (rBtn) rBtn.addEventListener('click', startArcadeMode);
+      if (sBtn) sBtn.addEventListener('click', switchToSandbox);
+      if (cBtn) cBtn.addEventListener('click', () => {
+        const url = window.location.origin + window.location.pathname;
+        const msg = IS_ZH
+          ? `☃️ 我在 Snowman Smash 60秒街机模式打出了 ${arcadeScore.toLocaleString()} 分（评级 ${grade} · 击碎 ${arcadeSmashed} 只雪人 · ${arcadeBestCombo}x 连击）！敢来挑战吗？ ${url}`
+          : `☃️ I scored ${arcadeScore.toLocaleString()} pts (Grade ${grade} • ${arcadeSmashed} Smashed • ${arcadeBestCombo}x Combo) in Snowman Smash 60s Arcade! Beat me: ${url}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(() => showToast(I18N.copied)).catch(() => showToast(msg));
+        } else showToast(msg);
+      });
+    }
   }
 
   function showToast(msg) {
@@ -275,8 +614,10 @@
 
   function saveState() {
     SafeStore.set('snowman_hits', totalHits);
+    SafeStore.set('snowman_smashed', totalSmashed);
     SafeStore.set('snowman_score', score);
     SafeStore.set('snowman_best_combo', bestCombo);
+    SafeStore.set('snowman_arcade_best', arcadeBest);
     SafeStore.set('snowman_shatters', shatterCount);
     SafeStore.set('snowman_vortex', vortexCount);
     SafeStore.set('snowman_unlocked', JSON.stringify(Array.from(unlockedSet)));
@@ -287,8 +628,8 @@
 
   function updateUI() {
     if (elHits) elHits.textContent = totalHits.toLocaleString();
-    if (elScore) elScore.textContent = score.toLocaleString();
-    if (elBestCombo) elBestCombo.textContent = bestCombo + 'x';
+    if (elScore) elScore.textContent = (gameMode === 'arcade' ? arcadeScore : score).toLocaleString();
+    if (elBestCombo) elBestCombo.textContent = (gameMode === 'arcade' ? arcadeBestCombo : bestCombo) + 'x';
     if (elChallengeText && elChallengeProg) {
       if (challengerName && challengeTarget > 0) {
         elChallengeText.textContent = `🏆 Friend Challenge from ${challengerName}: Beat ${challengeTarget.toLocaleString()} pts!`;
@@ -365,12 +706,16 @@
     if (changed) renderWeaponDock();
   }
 
+  function isWeaponUsable(w) {
+    return gameMode === 'arcade' || unlockedSet.has(w.id) || totalHits >= w.req;
+  }
+
   function renderWeaponDock() {
     if (!elWeaponDock) return;
     elWeaponDock.innerHTML = '';
     WEAPONS.forEach((w, idx) => {
-      const unlocked = unlockedSet.has(w.id) || totalHits >= w.req;
-      if (unlocked) unlockedSet.add(w.id);
+      const unlocked = isWeaponUsable(w);
+      if (totalHits >= w.req) unlockedSet.add(w.id);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'weapon-btn' + (currentWeapon === w.id ? ' active' : '') + (unlocked ? '' : ' locked');
@@ -393,6 +738,10 @@
     });
   }
 
+  function addTrauma(amount) {
+    trauma = Math.min(1, trauma + amount);
+  }
+
   function addParticles(x, y, count, color, speed = 6, size = 4) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -407,47 +756,190 @@
         decay: 0.02 + Math.random() * 0.025
       });
     }
+    if (particles.length > 320) particles.splice(0, particles.length - 320);
   }
 
-  function addFloater(x, y, text, color = '#fbbf24') {
-    floaters.push({ x, y, text, color, vy: -1.6, life: 1 });
+  function addFloater(x, y, text, color = '#fbbf24', big = false) {
+    floaters.push({ x, y, text, color, vy: big ? -1.3 : -1.8, life: 1, big });
   }
 
-  function registerHit(x, y, baseDamage = 10, impulseX = 0, impulseY = 0, isCrit = false) {
+  function addSplat(x, y, color = 'rgba(241,245,249,0.75)') {
+    splats.push({ x, y, r: 10 + Math.random() * 12, color, life: 1 });
+    if (splats.length > 32) splats.shift();
+  }
+
+  function addFever(amount) {
+    if (feverTimer > 0) return;
+    fever = Math.min(100, fever + amount);
+    if (fever >= 100) {
+      fever = 100;
+      feverTimer = 480; // 8 seconds at 60fps
+      flashColor = '#fde047';
+      flashAlpha = 0.28;
+      addTrauma(0.5);
+      window.SoundFX.fever();
+      showToast(UI_TXT.feverOn);
+      if (elComboBanner) elComboBanner.classList.add('fever');
+    }
+  }
+
+  function smashSnowman() {
+    if (snowmanSmashed) return;
+    snowmanSmashed = true;
+    respawnTimer = 66;
+    grabbedNode = null;
+    totalSmashed += 1;
+
+    const isBoss = snowmanVariant === 'boss';
+    const isGolden = snowmanVariant === 'golden';
+    const bonus = isBoss ? 1500 : isGolden ? 900 : snowmanVariant === 'armored' ? 600 : 400;
+    const finalBonus = bonus * (feverTimer > 0 ? 2 : 1);
+
+    score += finalBonus;
+    if (gameMode === 'arcade') {
+      arcadeScore += finalBonus;
+      arcadeSmashed += 1;
+      arcadeWave += 1;
+      const timeGain = isBoss ? 5 : 3;
+      arcadeTime = Math.min(75, arcadeTime + timeGain);
+      addFloater(W * 0.5, H * 0.34, `+${timeGain}s!`, '#34d399', true);
+    } else {
+      waveCount += 1;
+    }
+
+    const cx = nodes[1] ? nodes[1].x : W * 0.5;
+    const cy = nodes[1] ? nodes[1].y : H * 0.5;
+
+    // Explode snowman into tumbling debris chunks
+    const snowCol = isGolden ? '#fde047' : (freezeTimer > 0 ? '#7dd3fc' : '#f8fafc');
+    nodes.forEach((n, idx) => {
+      if (idx <= 2) {
+        for (let k = 0; k < 4; k++) {
+          debris.push({
+            x: n.x + (Math.random() - 0.5) * n.r,
+            y: n.y + (Math.random() - 0.5) * n.r,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -6 - Math.random() * 12,
+            r: n.r * (0.35 + Math.random() * 0.32),
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.35,
+            color: snowCol,
+            shape: 'snow',
+            life: 1
+          });
+        }
+      }
+    });
+    // Flying carrot nose & scarf
+    debris.push({ x: nodes[2].x, y: nodes[2].y, vx: (Math.random() - 0.5) * 16, vy: -12, r: 10, rot: 0, vrot: 0.4, color: '#f97316', shape: 'carrot', life: 1 });
+    for (let c = 0; c < 3; c++) {
+      debris.push({ x: nodes[1].x, y: nodes[1].y, vx: (Math.random() - 0.5) * 14, vy: -8 - Math.random() * 8, r: 5, rot: 0, vrot: 0.2, color: '#0f172a', shape: 'snow', life: 1 });
+    }
+    if (isGolden || isBoss) {
+      addParticles(cx, cy, 40, '#fde047', 13, 5.5);
+      addParticles(cx, cy, 24, '#f43f5e', 11, 4.5);
+    } else {
+      addParticles(cx, cy, 38, snowCol, 12, 5);
+      addParticles(cx, cy, 20, '#38bdf8', 9, 4);
+    }
+
+    shockwaves.push({ x: cx, y: cy, r: 15, maxR: isBoss ? 280 : 210, color: isBoss ? '#fbbf24' : '#38bdf8', life: 1 });
+    flashColor = isBoss ? '#fef08a' : '#ffffff';
+    flashAlpha = isBoss ? 0.48 : 0.36;
+    hitStop = isBoss ? 7 : 5;
+    addTrauma(isBoss ? 0.95 : 0.72);
+    window.SoundFX.knockout(isBoss);
+    addFloater(cx, cy - 28, `${isBoss ? UI_TXT.bossSmashed : UI_TXT.smashed} +${finalBonus}`, isBoss ? '#fde047' : '#38bdf8', true);
+
+    addFever(22);
+    checkAchievements();
+    updateUI();
+    saveState();
+  }
+
+  function registerHit(x, y, baseDamage = 10, impulseX = 0, impulseY = 0, isCrit = false, heavy = false) {
+    if (snowmanSmashed || arcadeEnded) return;
+
     const frozenBonus = freezeTimer > 0 ? 2 : 1;
-    if (frozenBonus > 1) shatterCount += 1;
+    const feverBonus = feverTimer > 0 ? 2 : 1;
+    const goldBonus = snowmanVariant === 'golden' ? 3 : 1;
+    const armorBonus = (snowmanVariant === 'armored' && heavy) ? 1.45 : (snowmanVariant === 'armored' ? 0.85 : 1);
+
+    if (frozenBonus > 1) {
+      shatterCount += 1;
+      window.SoundFX.shatter();
+    }
+    if (snowmanVariant === 'golden') {
+      window.SoundFX.coin();
+    }
+
     combo += 1;
-    comboTimer = 115;
+    comboTimer = feverTimer > 0 ? 150 : 120;
     if (combo > bestCombo) bestCombo = combo;
+    if (gameMode === 'arcade' && combo > arcadeBestCombo) arcadeBestCombo = combo;
 
     const mult = 1 + Math.floor(combo / 5) * 0.5;
-    const pts = Math.round(baseDamage * mult * frozenBonus * (isCrit ? 1.5 : 1));
+    const dmg = Math.round(baseDamage * frozenBonus * (feverTimer > 0 ? 1.35 : 1) * (isCrit ? 1.4 : 1) * armorBonus);
+    const pts = Math.round(baseDamage * mult * frozenBonus * feverBonus * goldBonus * (isCrit ? 1.5 : 1));
+
     totalHits += 1;
     dailyHits += 1;
     score += pts;
+    if (gameMode === 'arcade') arcadeScore += pts;
 
+    snowmanHP = Math.max(0, snowmanHP - dmg);
+    addFever(isCrit ? 6.5 : 3.5);
+
+    // Apply impulse, hit-flash & squash-stretch
+    const impulseBoost = feverTimer > 0 ? 1.25 : 1;
     nodes.forEach(n => {
       const dx = n.x - x;
       const dy = n.y - y;
       const dist = Math.hypot(dx, dy) + 1;
-      if (dist < 145) {
-        const falloff = 1 - dist / 145;
-        n.ox -= (impulseX * falloff) / n.mass;
-        n.oy -= (impulseY * falloff) / n.mass;
+      if (dist < 165) {
+        const falloff = 1 - dist / 165;
+        n.ox -= (impulseX * impulseBoost * falloff) / n.mass;
+        n.oy -= (impulseY * impulseBoost * falloff) / n.mass;
+        n.flash = 4;
+        n.sq = Math.min(0.38, n.sq + 0.22 * falloff);
       }
     });
 
-    if (frozenBonus > 1) {
-      addParticles(x, y, 14, '#7dd3fc', 8, 5);
+    // Progressive ragdoll part detachment!
+    if (!hatDetached && (snowmanHP < snowmanMaxHP * 0.62 || Math.hypot(impulseX, impulseY) > 20)) {
+      hatDetached = true;
+      sticks = sticks.filter(s => s.group !== 'hat');
+      nodes[5].oy += 10;
+      nodes[5].ox -= (Math.random() - 0.5) * 14;
+    }
+    if (!armsDetached && snowmanHP < snowmanMaxHP * 0.28) {
+      armsDetached = true;
+      sticks = sticks.filter(s => s.group !== 'arm');
+      nodes[3].ox += 9; nodes[3].oy += 6;
+      nodes[4].ox -= 9; nodes[4].oy += 6;
+    }
+
+    if (frozenBonus > 1 && feverBonus > 1) {
+      addParticles(x, y, 18, '#fde047', 10, 5);
+      addParticles(x, y, 14, '#7dd3fc', 9, 4.5);
+      addFloater(x, y - 18, `4X SHATTER +${pts}!`, '#fde047', true);
+    } else if (frozenBonus > 1) {
+      addParticles(x, y, 15, '#7dd3fc', 8.5, 5);
       addFloater(x, y - 16, `SHATTER +${pts}!`, '#38bdf8');
+    } else if (snowmanVariant === 'armored' && heavy) {
+      addParticles(x, y, 14, '#93c5fd', 8, 4.5);
+      addFloater(x, y - 16, `${UI_TXT.armorBreak} +${pts}`, '#60a5fa');
+    } else if (snowmanVariant === 'golden') {
+      addParticles(x, y, 14, '#fde047', 7.5, 4);
+      addFloater(x, y - 14, `✨ +${pts}`, '#fde047');
     } else {
-      addParticles(x, y, 10, '#f8fafc', 6, 4);
+      addParticles(x, y, 10, '#f8fafc', 6.5, 4);
       addFloater(x, y - 12, `+${pts}`, isCrit ? '#f43f5e' : '#fbbf24');
     }
 
     if (Math.random() < 0.22 && quipTimer <= 0) {
       quipText = QUIPS[Math.floor(Math.random() * QUIPS.length)];
-      quipTimer = 105;
+      quipTimer = 100;
     }
 
     if (elComboBanner && elComboNum) {
@@ -455,94 +947,162 @@
       elComboBanner.classList.add('show');
     }
 
-    checkUnlocks();
-    checkAchievements();
-    updateUI();
-    saveState();
+    if (snowmanHP <= 0) {
+      smashSnowman();
+    } else {
+      checkUnlocks();
+      checkAchievements();
+      updateUI();
+      saveState();
+    }
   }
 
-  function explodeAt(x, y, radius = 170, force = 26, color = '#fb923c') {
+  function explodeAt(x, y, radius = 175, force = 26, color = '#fb923c', fromTnt = false) {
+    const rad = feverTimer > 0 ? radius * 1.18 : radius;
     window.SoundFX.boom();
-    shake = Math.max(shake, 14);
-    hitStop = 3;
-    shockwaves.push({ x, y, r: 10, maxR: radius, color, life: 1 });
-    addParticles(x, y, 28, color, 10, 5);
-    addParticles(x, y, 18, '#fef08a', 7, 3.5);
+    addTrauma(0.45);
+    hitStop = Math.max(hitStop, 3);
+    shockwaves.push({ x, y, r: 10, maxR: rad, color, life: 1 });
+    addParticles(x, y, 28, color, 10.5, 5);
+    addParticles(x, y, 18, '#fef08a', 7.5, 3.5);
+
+    // Chain-detonate nearby TNT crates!
+    tntCrates.forEach(crate => {
+      if (crate.alive && Math.hypot(crate.x - x, crate.y - y) < rad) {
+        crate.alive = false;
+        crate.respawn = 240;
+        setTimeout(() => explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true), 70);
+      }
+    });
+
+    // Pop sky pinata if caught in blast
+    if (pinata && Math.hypot(pinata.x - x, pinata.y - y) < rad + pinata.r) {
+      popPinata();
+    }
 
     let hitAny = false;
     nodes.forEach(n => {
       const dx = n.x - x;
       const dy = n.y - y;
       const dist = Math.hypot(dx, dy) + 0.01;
-      if (dist < radius) {
-        const push = ((1 - dist / radius) * force) / n.mass;
+      if (dist < rad) {
+        const push = ((1 - dist / rad) * force) / n.mass;
         n.ox -= (dx / dist) * push;
-        n.oy -= (dy / dist) * push - 5;
+        n.oy -= (dy / dist) * push - 5.5;
         hitAny = true;
       }
     });
-    if (hitAny) registerHit(x, y, 35, 0, -6, true);
+    if (hitAny && !snowmanSmashed) {
+      registerHit(x, y, fromTnt ? 42 : 34, 0, -6, true, true);
+    }
+  }
+
+  function popPinata() {
+    if (!pinata) return;
+    const px = pinata.x, py = pinata.y;
+    pinata = null;
+    pinataRespawn = 260;
+    const pts = (feverTimer > 0 ? 600 : 300);
+    score += pts;
+    if (gameMode === 'arcade') arcadeScore += pts;
+    addFever(32);
+    window.SoundFX.coin();
+    window.SoundFX.bell(1.25);
+    addTrauma(0.28);
+    shockwaves.push({ x: px, y: py, r: 8, maxR: 120, color: '#fde047', life: 1 });
+    addParticles(px, py, 28, '#fde047', 10, 4.5);
+    addParticles(px, py, 16, '#f43f5e', 9, 4);
+    addFloater(px, py - 10, `${UI_TXT.pinataPop} +${pts}`, '#fde047', true);
+    updateUI();
+  }
+
+  function fireSnowball(x, y) {
+    const target = nodes[1] || { x: W / 2, y: H / 2 };
+    const ang = Math.atan2(target.y - y, target.x - x);
+    if (!snowmanSmashed && Math.hypot(target.x - x, target.y - y) < 88) {
+      window.SoundFX.hit(1.0, combo);
+      addTrauma(0.14);
+      registerHit(x, y, 12, (target.x - x) * 0.28, -9);
+    } else {
+      const spd = feverTimer > 0 ? 22 : 18.5;
+      projectiles.push({ type: 'snowball', x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: feverTimer > 0 ? 14 : 11, life: 90 });
+      window.SoundFX.hit(0.45, combo);
+    }
   }
 
   function useWeaponDown(x, y) {
+    if (arcadeEnded) return;
     window.SoundFX.ensure();
+
+    // Clicking directly on sky pinata pops it!
+    if (pinata && currentWeapon !== 'grab' && Math.hypot(pinata.x - x, pinata.y - y) < pinata.r + 22) {
+      popPinata();
+    }
+
     if (currentWeapon === 'grab') {
+      if (snowmanSmashed) return;
       let best = null;
-      let bestD = 72;
+      let bestD = 82;
       nodes.forEach(n => {
         const d = Math.hypot(n.x - x, n.y - y);
         if (d < bestD) { bestD = d; best = n; }
       });
       grabbedNode = best;
-      if (grabbedNode) window.SoundFX.hit(0.6);
+      if (grabbedNode) window.SoundFX.hit(0.65, combo);
       return;
     }
 
     if (currentWeapon === 'snowball') {
-      const head = nodes[1];
-      const ang = Math.atan2(head.y - y, head.x - x);
-      if (Math.hypot(head.x - x, head.y - y) < 90) {
-        window.SoundFX.hit(1.0);
-        shake = Math.max(shake, 4);
-        registerHit(x, y, 12, (head.x - x) * 0.28, -9);
-      } else {
-        projectiles.push({ type: 'snowball', x, y, vx: Math.cos(ang) * 18, vy: Math.sin(ang) * 18, r: 12, life: 90 });
-        window.SoundFX.hit(0.5);
-      }
+      fireSnowball(x, y);
       return;
     }
 
     if (currentWeapon === 'bat') {
-      const target = nodes[1];
+      const target = nodes[1] || { x: W / 2, y: H / 2 };
       const dir = x < target.x ? 1 : -1;
-      shockwaves.push({ x, y, r: 8, maxR: 95, color: '#f43f5e', life: 0.9 });
-      addParticles(x, y, 16, '#fb7185', 8, 4);
-      window.SoundFX.hit(1.6);
-      shake = Math.max(shake, 9);
+      slashes.push({ x, y, dir, life: 12 });
+      shockwaves.push({ x, y, r: 8, maxR: 105, color: '#f43f5e', life: 0.9 });
+      addParticles(x, y, 18, '#fb7185', 8.5, 4);
+      window.SoundFX.hit(1.7, combo);
+      addTrauma(0.32);
       hitStop = 2;
-      registerHit(x, y, 25, dir * 24, -14, true);
+      if (!snowmanSmashed && Math.hypot(target.x - x, target.y - y) < 175) {
+        registerHit(x, y, 28, dir * 28, -16, true, true);
+      }
+      // Bat can also whack TNT crates!
+      tntCrates.forEach(crate => {
+        if (crate.alive && Math.hypot(crate.x - x, crate.y - y) < 90) {
+          crate.alive = false;
+          crate.respawn = 240;
+          explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
+        }
+      });
       return;
     }
 
     if (currentWeapon === 'bomb') {
-      projectiles.push({ type: 'bomb', x, y, vx: (nodes[1].x - x) * 0.04, vy: -6, r: 15, fuse: 45 });
-      window.SoundFX.hit(0.7);
+      const target = nodes[1] || { x: W / 2, y: H / 2 };
+      projectiles.push({ type: 'bomb', x, y, vx: (target.x - x) * 0.045, vy: -6.5, r: 15, fuse: 42 });
+      window.SoundFX.hit(0.7, combo);
       return;
     }
 
     if (currentWeapon === 'gift') {
-      projectiles.push({ type: 'gift', x, y, vx: (nodes[1].x - x) * 0.045, vy: -8, r: 16, fuse: 36 });
+      const target = nodes[1] || { x: W / 2, y: H / 2 };
+      projectiles.push({ type: 'gift', x, y, vx: (target.x - x) * 0.048, vy: -8, r: 16, fuse: 34 });
       window.SoundFX.bell();
       return;
     }
 
     if (currentWeapon === 'icicle') {
-      for (let i = -2; i <= 2; i++) {
+      const count = feverTimer > 0 ? 7 : 5;
+      const half = Math.floor(count / 2);
+      for (let i = -half; i <= half; i++) {
         projectiles.push({
           type: 'icicle',
-          x: Math.max(30, Math.min(W - 30, x + i * 32 + (Math.random() - 0.5) * 12)),
-          y: -20 - Math.abs(i) * 24,
-          vx: 0, vy: 15 + Math.random() * 4,
+          x: Math.max(30, Math.min(W - 30, x + i * 30 + (Math.random() - 0.5) * 10)),
+          y: -20 - Math.abs(i) * 22,
+          vx: 0, vy: 16 + Math.random() * 4,
           r: 10, life: 120
         });
       }
@@ -551,46 +1111,57 @@
     }
 
     if (currentWeapon === 'hammer') {
-      window.SoundFX.bell();
-      explodeAt(x, y, 155, 22, '#fbbf24');
+      window.SoundFX.bell(0.85);
+      explodeAt(x, y, 165, 24, '#fbbf24');
       return;
     }
 
     if (currentWeapon === 'freeze') {
-      freezeTimer = 210;
+      if (snowmanSmashed) return;
+      freezeTimer = 220;
       window.SoundFX.freeze();
-      shockwaves.push({ x: nodes[1].x, y: nodes[1].y, r: 10, maxR: 130, color: '#38bdf8', life: 1 });
-      addParticles(nodes[1].x, nodes[1].y, 26, '#bae6fd', 6, 4);
-      addFloater(nodes[1].x, nodes[1].y - 50, 'FROZEN! 2X DMG', '#38bdf8');
+      shockwaves.push({ x: nodes[1].x, y: nodes[1].y, r: 10, maxR: 140, color: '#38bdf8', life: 1 });
+      addParticles(nodes[1].x, nodes[1].y, 28, '#bae6fd', 6.5, 4);
+      addFloater(nodes[1].x, nodes[1].y - 52, 'FROZEN! 2X DMG', '#38bdf8', true);
       return;
     }
 
     if (currentWeapon === 'laser') {
-      lasers.push({ x, life: 22 });
-      window.SoundFX.boom();
-      shake = Math.max(shake, 11);
-      addParticles(x, H - 28, 22, '#fef08a', 9, 4);
+      lasers.push({ x, life: 24 });
+      window.SoundFX.laser();
+      addTrauma(0.42);
+      flashColor = '#fef08a';
+      flashAlpha = 0.2;
+      addParticles(x, H - 28, 24, '#fef08a', 9.5, 4);
+      if (pinata && Math.abs(pinata.x - x) < 55) popPinata();
+      tntCrates.forEach(crate => {
+        if (crate.alive && Math.abs(crate.x - x) < 58) {
+          crate.alive = false;
+          crate.respawn = 240;
+          explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
+        }
+      });
       let struck = false;
       nodes.forEach(n => {
-        if (Math.abs(n.x - x) < 62) {
-          n.oy += 18 / n.mass;
-          n.ox += (Math.random() - 0.5) * 14;
+        if (Math.abs(n.x - x) < 68) {
+          n.oy += 19 / n.mass;
+          n.ox += (Math.random() - 0.5) * 16;
           struck = true;
         }
       });
-      if (struck) registerHit(x, nodes[1].y, 40, 0, -18, true);
+      if (struck && !snowmanSmashed) registerHit(x, nodes[1].y, 44, 0, -20, true, true);
       return;
     }
 
     if (currentWeapon === 'rocket') {
-      projectiles.push({ type: 'rocket', x, y, vx: 0, vy: -8, r: 11, life: 110 });
-      window.SoundFX.hit(0.9);
+      projectiles.push({ type: 'rocket', x, y, vx: (Math.random() - 0.5) * 4, vy: -9, r: 11, life: 110 });
+      window.SoundFX.hit(0.95, combo);
       return;
     }
 
     if (currentWeapon === 'blackhole') {
       vortexCount += 1;
-      blackHoles.push({ x, y, life: 140, r: 22 });
+      blackHoles.push({ x, y, life: 135, r: 22, angle: 0 });
       window.SoundFX.freeze();
       checkAchievements();
       saveState();
@@ -614,6 +1185,7 @@
     pointer.x = pointer.prevX = p.x;
     pointer.y = pointer.prevY = p.y;
     pointer.down = true;
+    holdTick = 0;
     useWeaponDown(p.x, p.y);
   });
 
@@ -626,14 +1198,14 @@
   });
 
   const endPointer = () => {
-    if (grabbedNode) {
-      const vx = Math.max(-35, Math.min(35, (pointer.x - pointer.prevX) * 1.6));
-      const vy = Math.max(-35, Math.min(35, (pointer.y - pointer.prevY) * 1.6));
+    if (grabbedNode && !snowmanSmashed) {
+      const vx = Math.max(-40, Math.min(40, (pointer.x - pointer.prevX) * 1.85));
+      const vy = Math.max(-40, Math.min(40, (pointer.y - pointer.prevY) * 1.85));
       grabbedNode.ox = grabbedNode.x - vx;
       grabbedNode.oy = grabbedNode.y - vy;
-      if (Math.hypot(vx, vy) > 10) {
-        window.SoundFX.hit(1.1);
-        registerHit(grabbedNode.x, grabbedNode.y, 15, vx * 0.4, vy * 0.4);
+      if (Math.hypot(vx, vy) > 9) {
+        window.SoundFX.hit(1.15, combo);
+        registerHit(grabbedNode.x, grabbedNode.y, 16, vx * 0.45, vy * 0.45);
       }
       grabbedNode = null;
     }
@@ -645,24 +1217,61 @@
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (e.key >= '1' && e.key <= '9') {
-      const idx = parseInt(e.key, 10) - 1;
-      const w = WEAPONS[idx];
-      if (w && (unlockedSet.has(w.id) || totalHits >= w.req)) {
+    const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '0': 9, '-': 10, '=': 11 };
+    if (keyMap[e.key] !== undefined) {
+      const w = WEAPONS[keyMap[e.key]];
+      if (w && isWeaponUsable(w)) {
         currentWeapon = w.id;
         grabbedNode = null;
         renderWeaponDock();
       }
     } else if (e.key === 'r' || e.key === 'R') {
-      spawnSnowman();
-      showToast(I18N.freshBuilt);
+      if (gameMode === 'arcade') startArcadeMode();
+      else { spawnSnowman(true); showToast(I18N.freshBuilt); }
     } else if (e.key === 'm' || e.key === 'M') {
       if (btnMute) btnMute.click();
     }
   });
 
   function step() {
+    frameTick += 1;
+    if (arcadeEnded) return;
+
     if (hitStop > 0) { hitStop -= 1; return; }
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.045);
+    if (trauma > 0) trauma = Math.max(0, trauma - 0.032);
+
+    // Arcade countdown
+    if (gameMode === 'arcade') {
+      arcadeTime = Math.max(0, arcadeTime - 1 / 60);
+      const sec = Math.ceil(arcadeTime);
+      if (sec !== arcadeLastSec) {
+        arcadeLastSec = sec;
+        if (sec <= 5 && sec > 0) window.SoundFX.tick(sec <= 3);
+      }
+      if (arcadeTime <= 0) {
+        finishArcadeRun();
+        return;
+      }
+    }
+
+    // Fever timer
+    if (feverTimer > 0) {
+      feverTimer -= 1;
+      fever = (feverTimer / 480) * 100;
+      if (feverTimer === 0 && elComboBanner) {
+        elComboBanner.classList.remove('fever');
+      }
+    } else if (fever > 0 && combo === 0) {
+      fever = Math.max(0, fever - 0.04);
+    }
+
+    // Respawn smashed snowman
+    if (snowmanSmashed) {
+      respawnTimer -= 1;
+      if (respawnTimer <= 0) spawnSnowman(true);
+    }
+
     if (comboTimer > 0) {
       comboTimer -= 1;
       if (comboTimer === 0) {
@@ -672,43 +1281,76 @@
     }
     if (freezeTimer > 0) freezeTimer -= 1;
     if (quipTimer > 0) quipTimer -= 1;
-    if (shake > 0.2) shake *= 0.85; else shake = 0;
 
-    if (pointer.down && currentWeapon === 'blower') {
-      blowerTick++;
-      const target = nodes[1];
-      const ang = Math.atan2(target.y - pointer.y, target.x - pointer.x);
-      addParticles(pointer.x, pointer.y, 3, '#e0f2fe', 11, 3.5);
-      nodes.forEach(n => {
-        const dx = n.x - pointer.x;
-        const dy = n.y - pointer.y;
-        const d = Math.hypot(dx, dy) + 1;
-        if (d < 280) {
-          const f = (1 - d / 280) * 3.2;
-          n.ox -= Math.cos(ang) * f;
-          n.oy -= Math.sin(ang) * f - 0.5;
+    // Hold-to-fire weapons (Snowball rapid fire & Snowblower turbo wind)
+    if (pointer.down) {
+      holdTick += 1;
+      if (currentWeapon === 'snowball' && holdTick % (feverTimer > 0 ? 4 : 7) === 0) {
+        fireSnowball(pointer.x, pointer.y);
+      } else if (currentWeapon === 'blower' && !snowmanSmashed) {
+        const target = nodes[1];
+        const ang = Math.atan2(target.y - pointer.y, target.x - pointer.x);
+        addParticles(pointer.x, pointer.y, 3, '#e0f2fe', 12, 3.5);
+        nodes.forEach(n => {
+          const dx = n.x - pointer.x;
+          const dy = n.y - pointer.y;
+          const d = Math.hypot(dx, dy) + 1;
+          if (d < 300) {
+            const f = (1 - d / 300) * (feverTimer > 0 ? 4.2 : 3.3);
+            n.ox -= Math.cos(ang) * f;
+            n.oy -= Math.sin(ang) * f - 0.55;
+          }
+        });
+        if (holdTick % 8 === 0) {
+          window.SoundFX.hit(0.45, combo);
+          registerHit(target.x, target.y, 9, Math.cos(ang) * 4.5, -2.5);
         }
-      });
-      if (blowerTick % 10 === 0) {
-        window.SoundFX.hit(0.45);
-        registerHit(target.x, target.y, 8, Math.cos(ang) * 4, -2);
       }
     }
 
+    // Sky Piñata update
+    if (propsEnabled.pinata) {
+      if (pinata) {
+        pinata.bob += 0.06;
+        pinata.x += pinata.vx;
+        pinata.y = Math.max(76, H * 0.19) + Math.sin(pinata.bob) * 12;
+        if (pinata.x < 46) { pinata.x = 46; pinata.vx = Math.abs(pinata.vx); }
+        if (pinata.x > W - 46) { pinata.x = W - 46; pinata.vx = -Math.abs(pinata.vx); }
+      } else {
+        pinataRespawn -= 1;
+        if (pinataRespawn <= 0) spawnPinata();
+      }
+    }
+
+    // TNT Crates respawn
+    tntCrates.forEach(c => {
+      if (!c.alive) {
+        c.respawn -= 1;
+        if (c.respawn <= 0) {
+          c.alive = true;
+          addParticles(c.x, c.y, 10, '#f43f5e', 5, 3.5);
+        }
+      }
+    });
+
+    // Black holes
     for (let i = blackHoles.length - 1; i >= 0; i--) {
       const bh = blackHoles[i];
       bh.life -= 1;
-      nodes.forEach(n => {
-        const dx = bh.x - n.x;
-        const dy = bh.y - n.y;
-        const d = Math.hypot(dx, dy) + 1;
-        const pull = Math.min(3.4, 240 / (d + 30));
-        n.ox -= (dx / d) * pull + (-dy / d) * 1.1;
-        n.oy -= (dy / d) * pull + (dx / d) * 1.1;
-      });
-      if (bh.life % 14 === 0) registerHit(bh.x, bh.y, 12, 0, 0);
+      bh.angle += 0.18;
+      if (!snowmanSmashed) {
+        nodes.forEach(n => {
+          const dx = bh.x - n.x;
+          const dy = bh.y - n.y;
+          const d = Math.hypot(dx, dy) + 1;
+          const pull = Math.min(3.8, 260 / (d + 28));
+          n.ox -= (dx / d) * pull + (-dy / d) * 1.25;
+          n.oy -= (dy / d) * pull + (dx / d) * 1.25;
+        });
+        if (bh.life % 12 === 0) registerHit(bh.x, bh.y, 13, 0, 0);
+      }
       if (bh.life <= 0) {
-        explodeAt(bh.x, bh.y, 210, 30, '#a855f7');
+        explodeAt(bh.x, bh.y, 225, 32, '#a855f7');
         blackHoles.splice(i, 1);
       }
     }
@@ -717,55 +1359,127 @@
       lasers[i].life -= 1;
       if (lasers[i].life <= 0) lasers.splice(i, 1);
     }
-
-    const gravity = freezeTimer > 0 ? 0.25 : 0.52;
-    const damping = freezeTimer > 0 ? 0.92 : 0.985;
-    nodes.forEach(n => {
-      if (n === grabbedNode) {
-        n.ox = n.x; n.oy = n.y;
-        n.x += (pointer.x - n.x) * 0.45;
-        n.y += (pointer.y - n.y) * 0.45;
-        return;
-      }
-      const vx = (n.x - n.ox) * damping;
-      const vy = (n.y - n.oy) * damping;
-      n.ox = n.x; n.oy = n.y;
-      n.x += vx; n.y += vy + gravity;
-    });
-
-    for (let iter = 0; iter < 5; iter++) {
-      sticks.forEach(s => {
-        const a = nodes[s.a], b = nodes[s.b];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy) || 0.001;
-        const diff = ((s.len - dist) / dist) * 0.5 * s.stiff;
-        const ox = dx * diff, oy = dy * diff;
-        if (a !== grabbedNode) { a.x -= ox; a.y -= oy; }
-        if (b !== grabbedNode) { b.x += ox; b.y += oy; }
-      });
-
-      const floorY = H - 22;
-      nodes.forEach(n => {
-        const vx = n.x - n.ox, vy = n.y - n.oy;
-        const bounce = 0.62;
-        let slammed = false;
-        if (n.x < n.r + 10) { n.x = n.r + 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 12) slammed = true; }
-        if (n.x > W - n.r - 10) { n.x = W - n.r - 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 12) slammed = true; }
-        if (n.y < n.r + 10) { n.y = n.r + 10; n.oy = n.y + vy * bounce; if (Math.abs(vy) > 12) slammed = true; }
-        if (n.y > floorY - n.r) {
-          n.y = floorY - n.r;
-          n.oy = n.y + vy * bounce;
-          n.ox = n.x - vx * 0.88;
-          if (Math.abs(vy) > 14) slammed = true;
-        }
-        if (slammed && (n.id === 'head' || n.id === 'torso')) {
-          window.SoundFX.hit(1.1);
-          shake = Math.max(shake, 6);
-          registerHit(n.x, n.y, 18, 0, 0);
-        }
-      });
+    for (let i = slashes.length - 1; i >= 0; i--) {
+      slashes[i].life -= 1;
+      if (slashes[i].life <= 0) slashes.splice(i, 1);
     }
 
+    // Snowman Verlet integration
+    if (!snowmanSmashed) {
+      const gravity = freezeTimer > 0 ? 0.24 : 0.52;
+      const damping = freezeTimer > 0 ? 0.92 : 0.986;
+      nodes.forEach(n => {
+        if (n.flash > 0) n.flash -= 1;
+        n.sq *= 0.82;
+        if (n === grabbedNode) {
+          n.ox = n.x; n.oy = n.y;
+          n.x += (pointer.x - n.x) * 0.48;
+          n.y += (pointer.y - n.y) * 0.48;
+          return;
+        }
+        const vx = (n.x - n.ox) * damping;
+        const vy = (n.y - n.oy) * damping;
+        n.ox = n.x; n.oy = n.y;
+        n.x += vx; n.y += vy + gravity;
+      });
+
+      for (let iter = 0; iter < 5; iter++) {
+        sticks.forEach(s => {
+          const a = nodes[s.a], b = nodes[s.b];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const diff = ((s.len - dist) / dist) * 0.5 * s.stiff;
+          const ox = dx * diff, oy = dy * diff;
+          if (a !== grabbedNode) { a.x -= ox; a.y -= oy; }
+          if (b !== grabbedNode) { b.x += ox; b.y += oy; }
+        });
+
+        const floorY = H - 22;
+        nodes.forEach(n => {
+          const vx = n.x - n.ox, vy = n.y - n.oy;
+          const bounce = 0.65;
+          let slammed = false;
+          let slamX = n.x, slamY = n.y;
+
+          if (n.x < n.r + 10) { n.x = n.r + 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 11) { slammed = true; slamX = 12; } }
+          if (n.x > W - n.r - 10) { n.x = W - n.r - 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 11) { slammed = true; slamX = W - 12; } }
+          if (n.y < n.r + 10) { n.y = n.r + 10; n.oy = n.y + vy * bounce; if (Math.abs(vy) > 11) { slammed = true; slamY = 14; } }
+          if (n.y > floorY - n.r) {
+            n.y = floorY - n.r;
+            n.oy = n.y + vy * bounce;
+            n.ox = n.x - vx * 0.88;
+            if (Math.abs(vy) > 13) { slammed = true; slamY = floorY; }
+          }
+
+          if (slammed && (n.id === 'head' || n.id === 'torso' || n.id === 'base')) {
+            window.SoundFX.hit(1.15, combo);
+            addTrauma(0.24);
+            addSplat(slamX, slamY, freezeTimer > 0 ? 'rgba(125,211,252,0.75)' : 'rgba(241,245,249,0.72)');
+            registerHit(n.x, n.y, 19, 0, 0);
+          }
+
+          // Trampoline bounce check (only once per step on iter 0)
+          if (iter === 0 && (n.id === 'base' || n.id === 'torso')) {
+            trampolines.forEach(tr => {
+              if (n.x > tr.x && n.x < tr.x + tr.w && n.y + n.r >= tr.y - 4 && vy > 2) {
+                n.y = tr.y - n.r - 2;
+                n.oy = n.y + 23; // Launch upward!
+                n.ox = n.x - vx * 1.1;
+                tr.bounceAnim = 1;
+                window.SoundFX.bounce();
+                addParticles(n.x, tr.y, 10, '#fde047', 6, 3.5);
+                if (vy > 6) registerHit(n.x, tr.y, 14, 0, -10);
+              }
+            });
+          }
+
+          // Pinball Bumpers collision
+          if (iter === 0 && (n.id === 'head' || n.id === 'torso' || n.id === 'base')) {
+            bumpers.forEach(bp => {
+              const dx = n.x - bp.x;
+              const dy = n.y - bp.y;
+              const d = Math.hypot(dx, dy);
+              const minD = n.r + bp.r;
+              if (d < minD && d > 0.01) {
+                const nx = dx / d, ny = dy / d;
+                n.x = bp.x + nx * minD;
+                n.y = bp.y + ny * minD;
+                n.ox = n.x - nx * 19;
+                n.oy = n.y - ny * 19;
+                bp.pulse = 1;
+                window.SoundFX.bumper(combo);
+                addTrauma(0.18);
+                shockwaves.push({ x: bp.x, y: bp.y, r: bp.r, maxR: bp.r + 48, color: bp.color, life: 0.85 });
+                registerHit(bp.x, bp.y, 16, nx * 8, ny * 8);
+              }
+            });
+
+            // TNT Crate collision
+            tntCrates.forEach(crate => {
+              if (crate.alive && Math.hypot(n.x - crate.x, n.y - crate.y) < n.r + crate.r + 4) {
+                const spd = Math.hypot(vx, vy);
+                if (spd > 5 || grabbedNode) {
+                  crate.alive = false;
+                  crate.respawn = 240;
+                  explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
+                }
+              }
+            });
+
+            // Sky Piñata collision with flung snowman!
+            if (pinata && Math.hypot(n.x - pinata.x, n.y - pinata.y) < n.r + pinata.r + 6) {
+              popPinata();
+            }
+          }
+        });
+      }
+    }
+
+    // Animate props
+    trampolines.forEach(tr => { tr.bounceAnim *= 0.84; });
+    bumpers.forEach(bp => { bp.pulse *= 0.85; });
+
+    // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       if (p.type === 'bomb' || p.type === 'gift' || p.type === 'minigift') {
@@ -776,7 +1490,7 @@
         p.fuse -= 1;
         if (p.fuse <= 0) {
           if (p.type === 'gift') {
-            explodeAt(p.x, p.y, 130, 18, '#34d399');
+            explodeAt(p.x, p.y, 135, 19, '#34d399');
             for (let k = 0; k < 4; k++) {
               projectiles.push({
                 type: 'minigift', x: p.x, y: p.y - 6,
@@ -785,7 +1499,7 @@
               });
             }
           } else {
-            explodeAt(p.x, p.y, p.type === 'minigift' ? 125 : 185, p.type === 'minigift' ? 19 : 28, p.type === 'minigift' ? '#f43f5e' : '#f97316');
+            explodeAt(p.x, p.y, p.type === 'minigift' ? 130 : 190, p.type === 'minigift' ? 20 : 29, p.type === 'minigift' ? '#f43f5e' : '#f97316');
           }
           projectiles.splice(i, 1);
         }
@@ -793,16 +1507,16 @@
       }
 
       if (p.type === 'rocket') {
-        const target = nodes[1];
+        const target = nodes[1] || { x: W / 2, y: H / 2 };
         const ang = Math.atan2(target.y - p.y, target.x - p.x);
-        p.vx += Math.cos(ang) * 1.1;
-        p.vy += Math.sin(ang) * 1.1;
+        p.vx += Math.cos(ang) * 1.25;
+        p.vy += Math.sin(ang) * 1.25;
         const spd = Math.hypot(p.vx, p.vy);
-        if (spd > 15) { p.vx = (p.vx / spd) * 15; p.vy = (p.vy / spd) * 15; }
+        if (spd > 16) { p.vx = (p.vx / spd) * 16; p.vy = (p.vy / spd) * 16; }
         p.x += p.vx; p.y += p.vy; p.life -= 1;
         addParticles(p.x, p.y, 2, '#f43f5e', 2.5, 3);
-        if (Math.hypot(target.x - p.x, target.y - p.y) < 42 || p.life <= 0) {
-          explodeAt(p.x, p.y, 195, 27, '#ec4899');
+        if (Math.hypot(target.x - p.x, target.y - p.y) < 46 || p.life <= 0) {
+          explodeAt(p.x, p.y, 200, 28, '#ec4899');
           addParticles(p.x, p.y, 24, '#34d399', 11, 4);
           projectiles.splice(i, 1);
         }
@@ -811,19 +1525,57 @@
 
       p.x += p.vx; p.y += p.vy; p.life -= 1;
       let hit = false;
-      for (const n of nodes) {
-        if (Math.hypot(n.x - p.x, n.y - p.y) < n.r + p.r) {
-          window.SoundFX.hit(p.type === 'icicle' ? 1.3 : 0.95);
-          shake = Math.max(shake, p.type === 'icicle' ? 6 : 4);
-          registerHit(p.x, p.y, p.type === 'icicle' ? 20 : 12, p.vx * 0.7, p.vy * 0.7, p.type === 'icicle');
-          hit = true;
-          break;
+
+      if (pinata && Math.hypot(pinata.x - p.x, pinata.y - p.y) < pinata.r + p.r + 4) {
+        popPinata();
+        hit = true;
+      }
+      if (!hit) {
+        tntCrates.forEach(crate => {
+          if (crate.alive && Math.hypot(crate.x - p.x, crate.y - p.y) < crate.r + p.r) {
+            crate.alive = false;
+            crate.respawn = 240;
+            explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
+            hit = true;
+          }
+        });
+      }
+      if (!hit && !snowmanSmashed) {
+        for (const n of nodes) {
+          if (Math.hypot(n.x - p.x, n.y - p.y) < n.r + p.r) {
+            window.SoundFX.hit(p.type === 'icicle' ? 1.3 : 0.95, combo);
+            addTrauma(p.type === 'icicle' ? 0.22 : 0.13);
+            registerHit(p.x, p.y, p.type === 'icicle' ? 22 : 12, p.vx * 0.72, p.vy * 0.72, p.type === 'icicle', p.type === 'icicle');
+            hit = true;
+            break;
+          }
         }
       }
       if (hit || p.life <= 0 || p.y > H) {
         if (!hit && p.type === 'icicle') addParticles(p.x, Math.min(p.y, H - 24), 6, '#bae6fd', 4, 3);
         projectiles.splice(i, 1);
       }
+    }
+
+    // Debris physics
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.vy += 0.45;
+      d.x += d.vx; d.y += d.vy;
+      d.rot += d.vrot;
+      if (d.y > H - 22 - d.r) {
+        d.y = H - 22 - d.r;
+        d.vy *= -0.45;
+        d.vx *= 0.8;
+      }
+      d.life -= 0.014;
+      if (d.life <= 0) debris.splice(i, 1);
+    }
+
+    // Splats fade
+    for (let i = splats.length - 1; i >= 0; i--) {
+      splats[i].life -= 0.004;
+      if (splats[i].life <= 0) splats.splice(i, 1);
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -838,12 +1590,12 @@
     }
     for (let i = floaters.length - 1; i >= 0; i--) {
       const fl = floaters[i];
-      fl.y += fl.vy; fl.life -= 0.025;
+      fl.y += fl.vy; fl.life -= fl.big ? 0.017 : 0.025;
       if (fl.life <= 0) floaters.splice(i, 1);
     }
 
     bgSnow.forEach(s => {
-      s.x += s.vx; s.y += s.vy;
+      s.x += s.vx; s.y += s.vy * (feverTimer > 0 ? 2.2 : 1);
       if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
       if (s.x < 0) s.x = W;
       if (s.x > W) s.x = 0;
@@ -852,14 +1604,30 @@
 
   function draw() {
     ctx.save();
-    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
+    // Smooth trauma-based camera shake (offset + micro roll)
+    if (trauma > 0.005) {
+      const s = trauma * trauma;
+      const t = frameTick * 0.65;
+      ctx.translate(Math.sin(t * 1.7) * 14 * s, Math.sin(t * 2.3) * 10 * s);
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(Math.sin(t * 1.3) * 0.018 * s);
+      ctx.translate(-W / 2, -H / 2);
+    }
+
+    // Background sky (shifts to golden-crimson aurora in FEVER!)
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#0f172a');
-    grad.addColorStop(0.75, '#1e293b');
-    grad.addColorStop(1, '#1e3a5f');
+    if (feverTimer > 0) {
+      grad.addColorStop(0, '#2a0a1f');
+      grad.addColorStop(0.55, '#3b102f');
+      grad.addColorStop(1, '#1e293b');
+    } else {
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.75, '#1e293b');
+      grad.addColorStop(1, '#1e3a5f');
+    }
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-20, -20, W + 40, H + 40);
 
     // String lights
     ctx.strokeStyle = 'rgba(148,163,184,0.35)';
@@ -871,19 +1639,30 @@
     const lightColors = ['#f43f5e', '#fbbf24', '#34d399', '#38bdf8'];
     for (let i = 1; i <= 11; i++) {
       const t = i / 12;
-      ctx.fillStyle = lightColors[i % lightColors.length];
+      const blinkIdx = feverTimer > 0 ? (i + Math.floor(frameTick / 5)) % lightColors.length : i % lightColors.length;
+      ctx.fillStyle = lightColors[blinkIdx];
       ctx.beginPath();
-      ctx.arc(t * W, 24 + Math.sin(t * Math.PI) * 14, 4.5, 0, Math.PI * 2);
+      ctx.arc(t * W, 24 + Math.sin(t * Math.PI) * 14, feverTimer > 0 ? 5.5 : 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Falling snow
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = feverTimer > 0 ? 'rgba(254,240,138,0.55)' : 'rgba(255,255,255,0.45)';
     bgSnow.forEach(s => {
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    // Wall / Floor snow splats
+    splats.forEach(sp => {
+      ctx.globalAlpha = Math.max(0, sp.life * 0.65);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
 
     // Snowy floor
     ctx.fillStyle = '#cbd5e1';
@@ -891,25 +1670,116 @@
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, H - 22, W, 6);
 
+    // Trampolines
+    trampolines.forEach(tr => {
+      const lift = tr.bounceAnim * 6;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(tr.x + 8, tr.y + 4, 8, 12);
+      ctx.fillRect(tr.x + tr.w - 16, tr.y + 4, 8, 12);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.roundRect(tr.x, tr.y - lift, tr.w, tr.h, 6);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(tr.x + 12, tr.y - lift + 3, tr.w - 24, 4);
+    });
+
+    // Pinball Bumpers
+    bumpers.forEach(bp => {
+      const r = bp.r * (1 + bp.pulse * 0.28);
+      ctx.save();
+      ctx.fillStyle = bp.color;
+      ctx.shadowColor = bp.color;
+      ctx.shadowBlur = 12 + bp.pulse * 16;
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔔', bp.x, bp.y + 1);
+      ctx.restore();
+    });
+
+    // TNT Gift Crates
+    tntCrates.forEach(c => {
+      if (!c.alive) return;
+      const s = c.r * 2;
+      ctx.save();
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(c.x - c.r, c.y - c.r, s, s, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TNT', c.x, c.y + 1);
+      ctx.restore();
+    });
+
+    // Sky Piñata Balloon
+    if (pinata) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pinata.x, pinata.y + pinata.r);
+      ctx.lineTo(pinata.x, pinata.y + pinata.r + 18);
+      ctx.stroke();
+      const g = ctx.createRadialGradient(pinata.x - 5, pinata.y - 5, 3, pinata.x, pinata.y, pinata.r);
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.65, '#f59e0b');
+      g.addColorStop(1, '#ea580c');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pinata.x, pinata.y, pinata.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎁', pinata.x, pinata.y + 1);
+      ctx.restore();
+    }
+
     // Orbital Star Lasers
     lasers.forEach(l => {
-      const alpha = l.life / 22;
-      ctx.fillStyle = `rgba(251, 191, 36, ${alpha * 0.32})`;
-      ctx.fillRect(l.x - 36, 0, 72, H - 22);
-      ctx.fillStyle = `rgba(254, 249, 195, ${alpha * 0.9})`;
-      ctx.fillRect(l.x - 10, 0, 20, H - 22);
+      const alpha = l.life / 24;
+      ctx.fillStyle = `rgba(251, 191, 36, ${alpha * 0.35})`;
+      ctx.fillRect(l.x - 40, 0, 80, H - 22);
+      ctx.fillStyle = `rgba(254, 249, 195, ${alpha * 0.92})`;
+      ctx.fillRect(l.x - 12, 0, 24, H - 22);
     });
 
     // Black holes
     blackHoles.forEach(bh => {
-      const g = ctx.createRadialGradient(bh.x, bh.y, 4, bh.x, bh.y, 48);
+      ctx.save();
+      ctx.translate(bh.x, bh.y);
+      ctx.rotate(bh.angle);
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 52);
       g.addColorStop(0, '#020617');
-      g.addColorStop(0.55, 'rgba(168,85,247,0.85)');
+      g.addColorStop(0.55, 'rgba(168,85,247,0.88)');
       g.addColorStop(1, 'rgba(168,85,247,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(bh.x, bh.y, 48, 0, Math.PI * 2);
+      ctx.arc(0, 0, 52, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(233,213,255,0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 30, 0, Math.PI * 1.2);
+      ctx.stroke();
+      ctx.restore();
     });
 
     // Shockwaves
@@ -923,128 +1793,225 @@
       ctx.globalAlpha = 1;
     });
 
-    const [base, torso, head, lhand, rhand, hat] = nodes;
-    ctx.strokeStyle = currentSkin === 'cyber' ? '#38bdf8' : '#78350f';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(torso.x, torso.y); ctx.lineTo(lhand.x, lhand.y);
-    ctx.moveTo(torso.x, torso.y); ctx.lineTo(rhand.x, rhand.y);
-    ctx.stroke();
-
-    const snowColor = freezeTimer > 0 ? '#bae6fd' : (currentSkin === 'cyber' ? '#dbeafe' : '#f8fafc');
-    const snowStroke = freezeTimer > 0 ? '#38bdf8' : (currentSkin === 'cyber' ? '#0284c7' : '#cbd5e1');
-    [base, torso, head].forEach(part => {
-      ctx.fillStyle = snowColor;
-      ctx.strokeStyle = snowStroke;
-      ctx.lineWidth = 3;
+    // Candy Bat swing arcs
+    slashes.forEach(sl => {
+      const a = sl.life / 12;
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${a})`;
+      ctx.lineWidth = 10 * a;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(part.x, part.y, part.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (sl.dir > 0) ctx.arc(sl.x - 20, sl.y, 68, -0.9, 0.9);
+      else ctx.arc(sl.x + 20, sl.y, 68, Math.PI - 0.9, Math.PI + 0.9);
       ctx.stroke();
+      ctx.restore();
     });
 
-    // Scarf / Belt
-    ctx.strokeStyle = currentSkin === 'cyber' ? '#a855f7' : '#e11d48';
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.moveTo(torso.x - 20, torso.y - 22);
-    ctx.quadraticCurveTo(torso.x, torso.y - 12, torso.x + 20, torso.y - 22);
-    ctx.stroke();
-
-    ctx.fillStyle = currentSkin === 'cyber' ? '#38bdf8' : '#0f172a';
-    [-8, 6, 18].forEach(dy => {
-      ctx.beginPath();
-      ctx.arc(torso.x, torso.y + dy, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    const headAng = Math.atan2(hat.y - head.y, hat.x - head.x) + Math.PI / 2;
-    ctx.save();
-    ctx.translate(head.x, head.y);
-    ctx.rotate(headAng);
-    if (currentSkin === 'cyber') {
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(-14, -8, 28, 8);
-    } else if (combo >= 5) {
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.4;
-      [-7, 7].forEach(ex => {
-        ctx.beginPath();
-        ctx.moveTo(ex - 3, -7); ctx.lineTo(ex + 3, -1);
-        ctx.moveTo(ex + 3, -7); ctx.lineTo(ex - 3, -1);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(-7, -4, 3, 0, Math.PI * 2);
-      ctx.arc(7, -4, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.moveTo(0, -1); ctx.lineTo(16, 2); ctx.lineTo(0, 5); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    if (combo > 0) ctx.arc(0, 10, 4.5, 0, Math.PI * 2);
-    else ctx.arc(0, 7, 6, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-    ctx.restore();
-
-    // Hat by skin
-    ctx.save();
-    ctx.translate(hat.x, hat.y);
-    ctx.rotate(headAng);
-    if (currentSkin === 'santa') {
-      ctx.fillStyle = '#e11d48';
-      ctx.beginPath();
-      ctx.moveTo(-18, 5); ctx.lineTo(0, -22); ctx.lineTo(18, 5); ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-20, 3, 40, 6);
-      ctx.beginPath(); ctx.arc(0, -22, 5, 0, Math.PI * 2); ctx.fill();
-    } else if (currentSkin === 'cyber') {
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-16, -10, 32, 14);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-12, -5, 24, 4);
-    } else {
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-14, -14, 28, 18);
-      ctx.fillStyle = '#e11d48';
-      ctx.fillRect(-14, -1, 28, 5);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-20, 3, 40, 5);
-    }
-    ctx.restore();
-
-    if (freezeTimer > 0) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+    // Grab tether visual
+    if (grabbedNode && !snowmanSmashed) {
+      ctx.strokeStyle = 'rgba(56,189,248,0.75)';
       ctx.lineWidth = 3;
-      ctx.fillRect(torso.x - 54, head.y - 34, 108, 170);
-      ctx.strokeRect(torso.x - 54, head.y - 34, 108, 170);
-    }
-
-    if (quipTimer > 0 && quipText) {
-      ctx.font = 'bold 13px sans-serif';
-      const tw = ctx.measureText(quipText).width + 20;
-      const bx = Math.max(12, Math.min(W - tw - 12, head.x - tw / 2));
-      const by = Math.max(36, head.y - 68);
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.roundRect(bx, by, tw, 28, 10);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillText(quipText, bx + 10, by + 18);
+      ctx.moveTo(grabbedNode.x, grabbedNode.y);
+      ctx.lineTo(pointer.x, pointer.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
+    // Draw Snowman (if not smashed)
+    if (!snowmanSmashed && nodes.length >= 6) {
+      const [base, torso, head, lhand, rhand, hat] = nodes;
+      const isGolden = snowmanVariant === 'golden';
+      const isArmored = snowmanVariant === 'armored';
+      const isBoss = snowmanVariant === 'boss';
+
+      // Arms (if still attached)
+      if (!armsDetached) {
+        ctx.strokeStyle = isGolden ? '#b45309' : (currentSkin === 'cyber' ? '#38bdf8' : '#78350f');
+        ctx.lineWidth = isBoss ? 8 : 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(torso.x, torso.y); ctx.lineTo(lhand.x, lhand.y);
+        ctx.moveTo(torso.x, torso.y); ctx.lineTo(rhand.x, rhand.y);
+        ctx.stroke();
+      }
+
+      const snowColor = freezeTimer > 0 ? '#bae6fd'
+        : isGolden ? '#fef08a'
+        : isArmored ? '#e0f2fe'
+        : (currentSkin === 'cyber' ? '#dbeafe' : '#f8fafc');
+      const snowStroke = freezeTimer > 0 ? '#38bdf8'
+        : isGolden ? '#eab308'
+        : isArmored ? '#0284c7'
+        : (currentSkin === 'cyber' ? '#0284c7' : '#cbd5e1');
+
+      [base, torso, head].forEach(part => {
+        ctx.save();
+        ctx.translate(part.x, part.y);
+        const sx = 1 + part.sq;
+        const sy = 1 / sx;
+        ctx.scale(sx, sy);
+        ctx.fillStyle = part.flash > 0 ? '#ffffff' : snowColor;
+        ctx.strokeStyle = snowStroke;
+        ctx.lineWidth = isArmored ? 4.5 : 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, part.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Damage cracks when HP < 60%
+        if (snowmanHP < snowmanMaxHP * 0.6) {
+          ctx.strokeStyle = 'rgba(15,23,42,0.35)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-part.r * 0.35, -part.r * 0.2);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(part.r * 0.25, part.r * 0.35);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // Scarf
+      ctx.strokeStyle = isBoss ? '#fbbf24' : (currentSkin === 'cyber' ? '#a855f7' : '#e11d48');
+      ctx.lineWidth = isBoss ? 11 : 9;
+      ctx.beginPath();
+      ctx.moveTo(torso.x - 20, torso.y - 22);
+      ctx.quadraticCurveTo(torso.x, torso.y - 12, torso.x + 20, torso.y - 22);
+      ctx.stroke();
+
+      // Buttons
+      ctx.fillStyle = currentSkin === 'cyber' ? '#38bdf8' : '#0f172a';
+      [-8, 6, 18].forEach(dy => {
+        ctx.beginPath();
+        ctx.arc(torso.x, torso.y + dy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Head face
+      const headAng = hatDetached ? 0 : (Math.atan2(hat.y - head.y, hat.x - head.x) + Math.PI / 2);
+      ctx.save();
+      ctx.translate(head.x, head.y);
+      ctx.rotate(headAng);
+      if (currentSkin === 'cyber') {
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(-14, -8, 28, 8);
+      } else if (combo >= 5 || snowmanHP < snowmanMaxHP * 0.4) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        [-7, 7].forEach(ex => {
+          ctx.beginPath();
+          ctx.moveTo(ex - 3, -7); ctx.lineTo(ex + 3, -1);
+          ctx.moveTo(ex + 3, -7); ctx.lineTo(ex - 3, -1);
+          ctx.stroke();
+        });
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-7, -4, 3, 0, Math.PI * 2);
+        ctx.arc(7, -4, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Carrot nose
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(0, -1); ctx.lineTo(16, 2); ctx.lineTo(0, 5); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (combo > 0) ctx.arc(0, 10, 4.5, 0, Math.PI * 2);
+      else ctx.arc(0, 7, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      // Hat / Crown / Helmet
+      ctx.save();
+      ctx.translate(hat.x, hat.y);
+      ctx.rotate(hatDetached ? frameTick * 0.18 : headAng);
+      if (isBoss) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(-22, 8); ctx.lineTo(-18, -14); ctx.lineTo(-7, -3); ctx.lineTo(0, -18); ctx.lineTo(7, -3); ctx.lineTo(18, -14); ctx.lineTo(22, 8); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (isArmored) {
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.arc(0, 4, 20, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(-22, 2, 44, 5);
+      } else if (currentSkin === 'santa') {
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(-18, 5); ctx.lineTo(0, -22); ctx.lineTo(18, 5); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-20, 3, 40, 6);
+        ctx.beginPath(); ctx.arc(0, -22, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (currentSkin === 'cyber') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-16, -10, 32, 14);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-12, -5, 24, 4);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-14, -14, 28, 18);
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-14, -1, 28, 5);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-20, 3, 40, 5);
+      }
+      ctx.restore();
+
+      if (freezeTimer > 0) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.fillRect(torso.x - 56, head.y - 36, 112, 175);
+        ctx.strokeRect(torso.x - 56, head.y - 36, 112, 175);
+      }
+
+      if (quipTimer > 0 && quipText) {
+        ctx.font = 'bold 13px sans-serif';
+        const tw = ctx.measureText(quipText).width + 20;
+        const bx = Math.max(12, Math.min(W - tw - 12, head.x - tw / 2));
+        const by = Math.max(54, head.y - 68);
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 28, 10);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(quipText, bx + 10, by + 18);
+      }
+    }
+
+    // Debris chunks
+    debris.forEach(d => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, d.life);
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.fillStyle = d.color;
+      if (d.shape === 'carrot') {
+        ctx.beginPath();
+        ctx.moveTo(-8, -3); ctx.lineTo(10, 0); ctx.lineTo(-8, 3); ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+
+    // Projectiles
     projectiles.forEach(p => {
       if (p.type === 'snowball') {
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = feverTimer > 0 ? '#fef08a' : '#f8fafc';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       } else if (p.type === 'bomb') {
         ctx.fillStyle = '#b45309';
@@ -1069,6 +2036,7 @@
       }
     });
 
+    // Particles
     particles.forEach(pt => {
       ctx.globalAlpha = Math.max(0, pt.life);
       ctx.fillStyle = pt.color;
@@ -1076,23 +2044,100 @@
     });
     ctx.globalAlpha = 1;
 
-    ctx.font = '900 18px sans-serif';
+    // Floaters
     floaters.forEach(fl => {
       ctx.globalAlpha = Math.max(0, fl.life);
+      ctx.font = fl.big ? '900 22px sans-serif' : '900 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(2,6,23,0.75)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(fl.text, fl.x, fl.y);
       ctx.fillStyle = fl.color;
-      ctx.fillText(fl.text, fl.x - 16, fl.y);
+      ctx.fillText(fl.text, fl.x, fl.y);
     });
+    ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
 
-    if (totalHits === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.font = '700 16px sans-serif';
+    // Impact Flash overlay
+    if (flashAlpha > 0) {
+      ctx.fillStyle = flashColor;
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    // --- In-Canvas HUD (not affected by camera shake) ---
+    // 1. Snowman HP bar & Wave badge (top center)
+    const hpW = Math.min(260, W * 0.42);
+    const hpX = (W - hpW) / 2;
+    const hpY = 14;
+    const curWave = gameMode === 'arcade' ? arcadeWave : waveCount;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(hpX - 8, hpY - 4, hpW + 16, 36, 10);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${UI_TXT.wavePrefix.replace('{w}', curWave)} · ${getVariantLabel(snowmanVariant)}`, W / 2, hpY + 9);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath();
+    ctx.roundRect(hpX, hpY + 15, hpW, 10, 5);
+    ctx.fill();
+    const hpPct = Math.max(0, snowmanHP / Math.max(1, snowmanMaxHP));
+    ctx.fillStyle = snowmanVariant === 'boss' ? '#fbbf24' : snowmanVariant === 'golden' ? '#fde047' : hpPct < 0.3 ? '#f43f5e' : '#38bdf8';
+    ctx.beginPath();
+    ctx.roundRect(hpX, hpY + 15, hpW * hpPct, 10, 5);
+    ctx.fill();
+
+    // 2. Fever Gauge (top left, or below arcade timer)
+    const fvW = 136;
+    const fvX = 14;
+    const fvY = gameMode === 'arcade' ? 54 : 16;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(fvX, fvY, fvW, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = feverTimer > 0 ? '#f43f5e' : '#fbbf24';
+    ctx.beginPath();
+    ctx.roundRect(fvX + 3, fvY + 3, (fvW - 6) * (fever / 100), 18, 6);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(feverTimer > 0 ? UI_TXT.feverActive : `${UI_TXT.feverBar} ${Math.round(fever)}%`, fvX + fvW / 2, fvY + 15);
+
+    // 3. Arcade Countdown Timer (top left)
+    if (gameMode === 'arcade') {
+      const urgent = arcadeTime <= 10;
+      ctx.fillStyle = urgent ? 'rgba(225, 29, 72, 0.9)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(14, 14, 136, 32, 10);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⏱️ ${arcadeTime.toFixed(1)}s`, 14 + 68, 36);
+    }
+
+    // Fever glowing frame
+    if (feverTimer > 0) {
+      ctx.strokeStyle = frameTick % 10 < 5 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+    }
+
+    ctx.textAlign = 'left';
+
+    if (totalHits === 0 && gameMode === 'sandbox') {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '700 15px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(I18N.hintStart, W / 2, 74);
       ctx.textAlign = 'left';
     }
-
-    ctx.restore();
   }
 
   function exportScorePoster() {
@@ -1119,7 +2164,7 @@
     const stats = [
       { label: 'TOTAL SCORE', val: score.toLocaleString(), color: '#fbbf24', x: 54 },
       { label: 'MAX COMBO', val: `${bestCombo}x`, color: '#f43f5e', x: 310 },
-      { label: 'TOTAL HITS', val: totalHits.toLocaleString(), color: '#38bdf8', x: 540 }
+      { label: 'SMASHED', val: totalSmashed.toLocaleString(), color: '#38bdf8', x: 540 }
     ];
     stats.forEach(st => {
       g.fillStyle = 'rgba(255,255,255,0.06)';
@@ -1134,7 +2179,7 @@
 
     g.fillStyle = '#cbd5e1';
     g.font = '600 18px sans-serif';
-    g.fillText(`Weapons Unlocked: ${unlockedSet.size}/12   •   Achievements: ${achSet.size}/8`, 54, 342);
+    g.fillText(`60s Arcade Best: ${arcadeBest.toLocaleString()}   •   Weapons: ${unlockedSet.size}/12   •   Achievements: ${achSet.size}/8`, 54, 342);
     g.fillStyle = '#38bdf8';
     g.font = '700 16px sans-serif';
     g.fillText(window.location.href, 54, 375);
@@ -1158,7 +2203,10 @@
     btnMute.addEventListener('click', () => { window.SoundFX.toggleMute(); syncMute(); });
   }
   if (btnReset) {
-    btnReset.addEventListener('click', () => { spawnSnowman(); showToast(I18N.freshBuilt); });
+    btnReset.addEventListener('click', () => {
+      if (gameMode === 'arcade') startArcadeMode();
+      else { spawnSnowman(true); showToast(I18N.freshBuilt); }
+    });
   }
   if (btnFullscreen) {
     btnFullscreen.addEventListener('click', () => {
@@ -1171,10 +2219,11 @@
     btnShare.addEventListener('click', () => {
       const nick = (SafeStore.get('snowman_nick', 'Santa') || 'Santa').trim();
       const baseUrl = window.location.origin + window.location.pathname;
-      const viralUrl = `${baseUrl}?from=${encodeURIComponent(nick)}&target=${Math.max(100, score)}`;
-      const text = `☃️ I scored ${score.toLocaleString()} pts (${bestCombo}x combo) in Snowman Smash! Think you can beat me? Play my challenge link: ${viralUrl}`;
+      const shareScore = gameMode === 'arcade' ? arcadeScore : score;
+      const viralUrl = `${baseUrl}?from=${encodeURIComponent(nick)}&target=${Math.max(100, shareScore)}`;
+      const text = `☃️ I scored ${shareScore.toLocaleString()} pts (${bestCombo}x combo, ${totalSmashed} smashed) in Snowman Smash! Think you can beat me? ${viralUrl}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('Challenge link copied! Send it to friends to beat your score.')).catch(() => showToast(text));
+        navigator.clipboard.writeText(text).then(() => showToast(I18N.copied)).catch(() => showToast(text));
       } else showToast(text);
     });
   }
@@ -1183,6 +2232,7 @@
   }
 
   window.addEventListener('resize', resize);
+  mountDynamicUI();
   resize();
   renderSkins();
   renderWeaponDock();
