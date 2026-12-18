@@ -11,3 +11,4 @@
 ## Key Facts
 - 100% free browser game; no login or installation required.
 - Features 12 unlockable holiday weapons (including Gift Cluster, Freeze Ray, Star Laser, Black Hole) and shareable friend challenge links.
+- Simplified Chinese Edition (中文版): https://acfun233333-boop.github.io/snowman-smash/zh/

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google-site-verification" content="45A016v5JulVTiAPfw8WV8_ZdAjnf3reCNEuqM2Y7FA">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snowman Smash 砸雪人 — 免费圣诞物理布娃娃解压网页小游戏</title>
+  <meta name="description" content="免下载即点即玩的免费 HTML5 物理布娃娃解压小游戏！拖拽甩飞雪人，解锁冰冻射线、星辰激光、黑洞挂饰等 12 种圣诞武器与 8 项成就。">
+  <meta name="keywords" content="砸雪人小游戏, 圣诞解压网页游戏, 物理布娃娃沙盒, 免费在线HTML5游戏, Snowman Smash 中文版">
+  <link rel="canonical" href="https://acfun233333-boop.github.io/snowman-smash/zh/">
+  <link rel="alternate" hreflang="en" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <link rel="alternate" hreflang="es" href="https://acfun233333-boop.github.io/snowman-smash/es/">
+  <link rel="alternate" hreflang="pt" href="https://acfun233333-boop.github.io/snowman-smash/pt/">
+  <link rel="alternate" hreflang="ja" href="https://acfun233333-boop.github.io/snowman-smash/ja/">
+  <link rel="alternate" hreflang="zh-CN" href="https://acfun233333-boop.github.io/snowman-smash/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://acfun233333-boop.github.io/snowman-smash/">
+  <meta property="og:title" content="Snowman Smash 砸雪人 — 免费圣诞物理布娃娃解压网页小游戏">
+  <meta property="og:description" content="免下载即点即玩的 60fps 物理布娃娃解压小游戏！解锁 12 种节日武器、3 款雪人皮肤与好友战绩海报。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://acfun233333-boop.github.io/snowman-smash/zh/">
+  <meta property="og:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Snowman Smash 砸雪人 — 免费圣诞物理布娃娃解压网页小游戏">
+  <meta name="twitter:description" content="免下载即点即玩的 60fps 物理布娃娃解压小游戏！解锁 12 种节日武器、3 款雪人皮肤与好友战绩海报。">
+  <meta name="twitter:image" content="https://acfun233333-boop.github.io/snowman-smash/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../css/style.css">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-F8TZXJ3XPX"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-F8TZXJ3XPX");</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="../assets/favicon.svg" alt="Snowman Smash">
+        <span>Snowman Smash</span>
+        <span class="brand-badge">中文版</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="index.html" class="active">☃️ 砸雪人</a>
+        <a href="../sleigh-dash.html">🛷 雪橇冲刺</a>
+        <a href="../gift-2048.html">🎁 礼物 2048</a>
+        <a href="../guide.html">攻略 (EN)</a>
+        <a href="../about.html">关于</a>
+      </nav>
+      <div class="lang-switcher" aria-label="语言切换">
+        <a href="../index.html">EN</a>
+        <a href="../es/index.html">ES</a>
+        <a href="../pt/index.html">PT</a>
+        <a href="../ja/index.html">日本語</a>
+        <a href="index.html" class="active">中文</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="game-shell" id="gameShell">
+      <div class="game-topbar">
+        <div class="stats-row">
+          <div class="stat-pill"><span class="stat-label">命中数</span><span class="stat-value ice" id="statHits">0</span></div>
+          <div class="stat-pill"><span class="stat-label">总分</span><span class="stat-value gold" id="statScore">0</span></div>
+          <div class="stat-pill"><span class="stat-label">最高连击</span><span class="stat-value red" id="statBestCombo">0x</span></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn" id="btnMute">🔊 声音</button>
+          <button type="button" class="btn" id="btnReset">☃️ 重置</button>
+          <button type="button" class="btn" id="btnFullscreen">⛶ 全屏</button>
+          <button type="button" class="btn" id="btnPoster">📸 保存战绩图</button>
+          <button type="button" class="btn btn-primary" id="btnShare">📋 分享挑战</button>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <div class="combo-banner" id="comboBanner">
+          <div class="combo-num" id="comboNum">0x</div>
+          <div class="combo-sub">COMBO</div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="skin-bar">
+        <div class="skin-group">
+          <span style="color:var(--text-muted);font-weight:700;">皮肤:</span>
+          <div id="skinGroup" class="skin-group"></div>
+        </div>
+        <span style="color:var(--text-muted);">快捷键：<code>1-9</code> 切武器 · <code>R</code> 重置 · <code>M</code> 静音</span>
+      </div>
+
+      <div class="weapon-dock" id="weaponDock"></div>
+    </section>
+
+    <div class="challenge-bar">
+      <div class="challenge-text">🎯 <strong id="challengeText"></strong></div>
+      <div class="challenge-progress" id="challengeProgress">0/100</div>
+    </div>
+
+    <div class="achievements-strip" id="achievementsStrip"></div>
+
+    <div class="ad-slot ad-live" data-ad-slot="mid" aria-label="Advertisement">
+      <div id="container-1bdbbdad6a2acc6546c24332c0c0223d"></div>
+      <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/1bdbbdad6a2acc6546c24332c0c0223d"></script>
+    </div>
+
+    <div class="content-grid">
+      <article class="card">
+        <h1>Snowman Smash 砸雪人 — 免费圣诞物理布娃娃解压网页小游戏</h1>
+        <p><strong>无需下载与登录，电脑与手机浏览器打开即玩 60fps 物理沙盒解压游戏。</strong>自由拖拽并甩飞嘴硬的雪人，用连击逐步解锁全部 12 种圣诞武器、3 款主题皮肤与 8 项工坊成就！</p>
+        <h2>高分玩法指南</h2>
+        <div class="feature-grid">
+          <div class="feature-item"><strong>1. 拖拽猛甩连击</strong>直接抓起雪人撞向墙壁与天花板，利用反弹触发额外命中与高倍率连击。</div>
+          <div class="feature-item"><strong>2. 解锁全部 12 种武器</strong>随着累计命中数从 30 涨到 450，自动解锁冰锥雨、铃铛大锤、礼物集束弹、星辰激光与黑洞挂饰。</div>
+          <div class="feature-item"><strong>3. 冰冻 × 2 倍碎冰暴击</strong>先用冰冻射线冻住雪人，紧接着释放炸弹或星辰激光即可打出双倍碎冰暴击伤害！</div>
+          <div class="feature-item"><strong>4. 一键生成战绩海报</strong>点击「📸 保存战绩图」导出高清 PNG 战绩卡，或点击分享链接拉好友来刷新最高分。</div>
+        </div>
+      </article>
+
+      <section class="card">
+        <h2>🎮 更多免费中文网页游戏与计算器</h2>
+        <div class="feature-grid">
+          <div class="feature-item"><strong><a href="https://acfun233333-boop.github.io/nice-or-naughty-test/zh/">🎅 2026 乖孩子/淘气鬼测试</a></strong>15 秒趣味问答，免费导出圣诞老人官方 PNG 认证证书。</div>
+          <div class="feature-item"><strong><a href="https://acfun233333-boop.github.io/krillion-practice/zh/">🦐 Krillion 25 秒冷门词训练</a></strong>12 大题库 600+ 词条，专练 +100 万中无一冷门答案。</div>
+          <div class="feature-item"><strong><a href="https://acfun233333-boop.github.io/london-most-wanted-guide/zh/">🚓 伦敦头号通缉犯 3D 攻略</a></strong>全 5 案件 30 关图文攻略与任务进度自动保存清单。</div>
+          <div class="feature-item"><strong><a href="https://acfun233333-boop.github.io/minecraft-anvil-order/zh/">⚒️ 我的世界铁砧附魔计算器</a></strong>二叉树最优合成顺序，彻底避开「过于昂贵！」报错。</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; 2026 Snowman Smash. 免费在线物理布娃娃小游戏。</div>
+      <div class="footer-links">
+        <a href="../index.html">English</a>
+        <a href="../es/index.html">Español</a>
+        <a href="../pt/index.html">Português</a>
+        <a href="../ja/index.html">日本語</a>
+        <a href="index.html">中文</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>window.GAME_I18N = {"goalLabel": "每日工坊目标：今天达成 {goal} 次命中", "goalDone": "已完成！", "hintStart": "拖拽甩飞雪人，或在下方选择圣诞武器开砸！", "soundOn": "🔊 声音", "soundOff": "🔇 静音", "freshBuilt": "已重新堆好一只新雪人！", "copied": "战绩已复制！快发给好友来挑战吧。", "posterSaved": "战绩海报已保存！可以分享到小红书或 X。", "unlockedWeapon": "已解锁武器：{icon} {name}！", "needMoreHits": "还差 {n} 次命中解锁 {name}！", "achUnlocked": "成就解锁：{title}！"};</script>
+  <script src="../js/ads-config.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="../js/game.js"></script>
+</body>
+</html>

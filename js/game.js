@@ -82,6 +82,51 @@
     'Okay, that combo was clean.'
   ];
 
+
+  const IS_ZH_SNOWMAN = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+  if (IS_ZH_SNOWMAN) {
+    const W_ZH = {
+      grab: ['抓起猛甩', '拖拽雪人狠狠撞墙！'],
+      snowball: ['雪球连发', '快速连射冰凉雪球。'],
+      bat: ['糖果球棒', '重挥击飞，超高击退。'],
+      bomb: ['姜饼炸弹', '高爆姜饼定时炸药。'],
+      icicle: ['冰锥暴雨', '召唤 5 根尖锐冰锥落下。'],
+      hammer: ['铃铛大锤', '瞬间释放叮当冲击波。'],
+      blower: ['涡轮吹雪机', '按住持续喷射强力狂风。'],
+      gift: ['礼物集束弹', '分裂成 4 颗迷你礼盒炸弹！'],
+      freeze: ['冰冻射线', '冻结雪人触发 2 倍碎冰暴击！'],
+      laser: ['星辰激光', '圣诞树顶轨道光束轰击！'],
+      rocket: ['新年烟花弹', '自动追踪雪人的新年火箭。'],
+      blackhole: ['黑洞挂饰', '强力引力漩涡卷飞全场！']
+    };
+    WEAPONS.forEach((w) => { if (W_ZH[w.id]) { w.name = W_ZH[w.id][0]; w.desc = W_ZH[w.id][1]; } });
+    const S_ZH = { classic: '☃️ 经典雪人', santa: '🎅 圣诞老人', cyber: '🤖 赛博冰甲' };
+    SKINS.forEach((s) => { if (S_ZH[s.id]) s.label = S_ZH[s.id]; });
+    const A_ZH = {
+      first_blood: '初次融化',
+      combo_10: '10 倍节日连击',
+      combo_25: '25 倍工坊大乱斗',
+      shatter: '碎冰大师',
+      daily_done: '每日目标达人',
+      score_5k: '突破 5,000 分',
+      all_weapons: '全武器收藏 (12/12)',
+      blackhole_fan: '黑洞漩涡大师'
+    };
+    ACHIEVEMENTS.forEach((a) => { if (A_ZH[a.id]) a.title = A_ZH[a.id]; });
+    QUIPS.splice(0, QUIPS.length,
+      '别砸我胡萝卜鼻子！',
+      '圣诞老人在看着你呢！',
+      '我才刚堆好啊喂！',
+      '袜子里塞满煤炭警告！',
+      '我的高礼帽飞啦！！',
+      '这也太冷了吧！',
+      '一月份还没到吗？！',
+      '哎哟！正中纽扣！',
+      '想冻住我？我本来就是雪！',
+      '行吧，这波连击确实帅。'
+    );
+  }
+
   // Safe storage wrapper for cross-origin sandboxed iframes (itch.io / embed), Private Mode, and malformed data
   const SafeStore = {
     get(key, fallback = null) {
