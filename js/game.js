@@ -307,7 +307,7 @@
   let pinata = null;
   let pinataRespawn = 0;
 
-  let pointer = { x: W / 2, y: H / 2, down: false, prevX: W / 2, prevY: H / 2 };
+  let pointer = { x: W / 2, y: H / 2, down: false, prevX: W / 2, prevY: H / 2, vx: 0, vy: 0 };
   let grabbedNode = null;
   let holdTick = 0;
 
@@ -388,15 +388,15 @@
   }
 
   function rebuildProps() {
+    trampolines = getTrampolines();
     bumpers = propsEnabled.bumper ? [
-      { x: W * 0.22, y: H * 0.34, r: 24, pulse: 0, color: '#f43f5e' },
-      { x: W * 0.78, y: H * 0.34, r: 24, pulse: 0, color: '#38bdf8' },
-      { x: W * 0.5, y: H * 0.22, r: 22, pulse: 0, color: '#fbbf24' }
+      { x: W * 0.19, y: H * 0.42, r: 23, pulse: 0, cd: 0, color: '#f43f5e' },
+      { x: W * 0.81, y: H * 0.42, r: 23, pulse: 0, cd: 0, color: '#38bdf8' }
     ] : [];
 
     tntCrates = propsEnabled.tnt ? [
-      { x: W * 0.16, y: H - 44, r: 20, alive: true, respawn: 0 },
-      { x: W * 0.84, y: H - 44, r: 20, alive: true, respawn: 0 }
+      { x: W * 0.14, y: H - 44, r: 20, alive: true, respawn: 0 },
+      { x: W * 0.86, y: H - 44, r: 20, alive: true, respawn: 0 }
     ] : [];
 
     if (propsEnabled.pinata) {
@@ -1184,6 +1184,8 @@
     const p = getPos(e);
     pointer.x = pointer.prevX = p.x;
     pointer.y = pointer.prevY = p.y;
+    pointer.vx = 0;
+    pointer.vy = 0;
     pointer.down = true;
     holdTick = 0;
     useWeaponDown(p.x, p.y);
@@ -1191,6 +1193,10 @@
 
   canvas.addEventListener('pointermove', (e) => {
     const p = getPos(e);
+    const dx = p.x - pointer.x;
+    const dy = p.y - pointer.y;
+    pointer.vx = pointer.vx * 0.45 + dx * 0.55;
+    pointer.vy = pointer.vy * 0.45 + dy * 0.55;
     pointer.prevX = pointer.x;
     pointer.prevY = pointer.y;
     pointer.x = p.x;
@@ -1199,13 +1205,16 @@
 
   const endPointer = () => {
     if (grabbedNode && !snowmanSmashed) {
-      const vx = Math.max(-40, Math.min(40, (pointer.x - pointer.prevX) * 1.85));
-      const vy = Math.max(-40, Math.min(40, (pointer.y - pointer.prevY) * 1.85));
-      grabbedNode.ox = grabbedNode.x - vx;
-      grabbedNode.oy = grabbedNode.y - vy;
-      if (Math.hypot(vx, vy) > 9) {
+      const vx = Math.max(-34, Math.min(34, pointer.vx * 1.9));
+      const vy = Math.max(-34, Math.min(34, pointer.vy * 1.9));
+      nodes.forEach(n => {
+        const share = n === grabbedNode ? 1.0 : 0.55;
+        n.ox = n.x - vx * share;
+        n.oy = n.y - vy * share;
+      });
+      if (Math.hypot(vx, vy) > 8) {
         window.SoundFX.hit(1.15, combo);
-        registerHit(grabbedNode.x, grabbedNode.y, 16, vx * 0.45, vy * 0.45);
+        registerHit(grabbedNode.x, grabbedNode.y, 16, vx * 0.35, vy * 0.35);
       }
       grabbedNode = null;
     }
@@ -1213,6 +1222,8 @@
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('blur', endPointer);
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
@@ -1364,25 +1375,40 @@
       if (slashes[i].life <= 0) slashes.splice(i, 1);
     }
 
+    // Gently decay pointer fling velocity when mouse stops moving
+    pointer.vx *= 0.82;
+    pointer.vy *= 0.82;
+
     // Snowman Verlet integration
     if (!snowmanSmashed) {
-      const gravity = freezeTimer > 0 ? 0.24 : 0.52;
-      const damping = freezeTimer > 0 ? 0.92 : 0.986;
+      const gravity = freezeTimer > 0 ? 0.24 : 0.54;
+      const damping = freezeTimer > 0 ? 0.92 : 0.985;
+      const floorY = H - 22;
+      const maxSpd = 34;
+
       nodes.forEach(n => {
         if (n.flash > 0) n.flash -= 1;
         n.sq *= 0.82;
         if (n === grabbedNode) {
+          const tx = Math.max(n.r + 14, Math.min(W - n.r - 14, pointer.x));
+          const ty = Math.max(n.r + 14, Math.min(floorY - n.r, pointer.y));
           n.ox = n.x; n.oy = n.y;
-          n.x += (pointer.x - n.x) * 0.48;
-          n.y += (pointer.y - n.y) * 0.48;
+          n.x += (tx - n.x) * 0.55;
+          n.y += (ty - n.y) * 0.55;
           return;
         }
-        const vx = (n.x - n.ox) * damping;
-        const vy = (n.y - n.oy) * damping;
+        let vx = (n.x - n.ox) * damping;
+        let vy = (n.y - n.oy) * damping;
+        const spd = Math.hypot(vx, vy);
+        if (spd > maxSpd) {
+          vx = (vx / spd) * maxSpd;
+          vy = (vy / spd) * maxSpd;
+        }
         n.ox = n.x; n.oy = n.y;
         n.x += vx; n.y += vy + gravity;
       });
 
+      // Solve stick constraints + position-only bounds clamping (NEVER flip velocity inside iter loop!)
       for (let iter = 0; iter < 5; iter++) {
         sticks.forEach(s => {
           const a = nodes[s.a], b = nodes[s.b];
@@ -1394,90 +1420,110 @@
           if (b !== grabbedNode) { b.x += ox; b.y += oy; }
         });
 
-        const floorY = H - 22;
         nodes.forEach(n => {
-          const vx = n.x - n.ox, vy = n.y - n.oy;
-          const bounce = 0.65;
-          let slammed = false;
-          let slamX = n.x, slamY = n.y;
+          if (n.x < n.r + 10) n.x = n.r + 10;
+          if (n.x > W - n.r - 10) n.x = W - n.r - 10;
+          if (n.y < n.r + 10) n.y = n.r + 10;
+          if (n.y > floorY - n.r) n.y = floorY - n.r;
+        });
+      }
 
-          if (n.x < n.r + 10) { n.x = n.r + 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 11) { slammed = true; slamX = 12; } }
-          if (n.x > W - n.r - 10) { n.x = W - n.r - 10; n.ox = n.x + vx * bounce; if (Math.abs(vx) > 11) { slammed = true; slamX = W - 12; } }
-          if (n.y < n.r + 10) { n.y = n.r + 10; n.oy = n.y + vy * bounce; if (Math.abs(vy) > 11) { slammed = true; slamY = 14; } }
-          if (n.y > floorY - n.r) {
-            n.y = floorY - n.r;
-            n.oy = n.y + vy * bounce;
-            n.ox = n.x - vx * 0.88;
-            if (Math.abs(vy) > 13) { slammed = true; slamY = floorY; }
-          }
+      // Single clean bounce + prop collision pass AFTER stick solving
+      const bounce = 0.62;
+      nodes.forEach(n => {
+        if (n === grabbedNode) return;
+        const vx = n.x - n.ox;
+        const vy = n.y - n.oy;
+        let slammed = false;
+        let slamX = n.x, slamY = n.y;
 
-          if (slammed && (n.id === 'head' || n.id === 'torso' || n.id === 'base')) {
-            window.SoundFX.hit(1.15, combo);
-            addTrauma(0.24);
-            addSplat(slamX, slamY, freezeTimer > 0 ? 'rgba(125,211,252,0.75)' : 'rgba(241,245,249,0.72)');
-            registerHit(n.x, n.y, 19, 0, 0);
-          }
+        if (n.x <= n.r + 10.5 && vx < 0) {
+          n.ox = n.x - Math.abs(vx) * bounce;
+          if (Math.abs(vx) > 11) { slammed = true; slamX = 12; }
+        } else if (n.x >= W - n.r - 10.5 && vx > 0) {
+          n.ox = n.x + Math.abs(vx) * bounce;
+          if (Math.abs(vx) > 11) { slammed = true; slamX = W - 12; }
+        }
 
-          // Trampoline bounce check (only once per step on iter 0)
-          if (iter === 0 && (n.id === 'base' || n.id === 'torso')) {
-            trampolines.forEach(tr => {
-              if (n.x > tr.x && n.x < tr.x + tr.w && n.y + n.r >= tr.y - 4 && vy > 2) {
-                n.y = tr.y - n.r - 2;
-                n.oy = n.y + 23; // Launch upward!
-                n.ox = n.x - vx * 1.1;
-                tr.bounceAnim = 1;
-                window.SoundFX.bounce();
-                addParticles(n.x, tr.y, 10, '#fde047', 6, 3.5);
-                if (vy > 6) registerHit(n.x, tr.y, 14, 0, -10);
-              }
-            });
-          }
+        if (n.y <= n.r + 10.5 && vy < 0) {
+          // Ensure post-bounce velocity points strictly DOWNWARD so it can never glue to ceiling
+          n.oy = n.y - Math.max(1.5, Math.abs(vy) * bounce);
+          if (Math.abs(vy) > 11) { slammed = true; slamY = 14; }
+        } else if (n.y >= floorY - n.r - 0.5 && vy > 0) {
+          n.oy = n.y + (Math.abs(vy) < 1.8 ? 0 : Math.abs(vy) * bounce);
+          n.ox = n.x - vx * 0.86;
+          if (Math.abs(vy) > 13) { slammed = true; slamY = floorY; }
+        }
 
-          // Pinball Bumpers collision
-          if (iter === 0 && (n.id === 'head' || n.id === 'torso' || n.id === 'base')) {
-            bumpers.forEach(bp => {
-              const dx = n.x - bp.x;
-              const dy = n.y - bp.y;
-              const d = Math.hypot(dx, dy);
-              const minD = n.r + bp.r;
-              if (d < minD && d > 0.01) {
-                const nx = dx / d, ny = dy / d;
-                n.x = bp.x + nx * minD;
-                n.y = bp.y + ny * minD;
-                n.ox = n.x - nx * 19;
-                n.oy = n.y - ny * 19;
+        if (slammed && (n.id === 'head' || n.id === 'torso' || n.id === 'base')) {
+          window.SoundFX.hit(1.15, combo);
+          addTrauma(0.24);
+          addSplat(slamX, slamY, freezeTimer > 0 ? 'rgba(125,211,252,0.75)' : 'rgba(241,245,249,0.72)');
+          registerHit(n.x, n.y, 19, 0, 0);
+        }
+
+        // Trampoline bounce check
+        if (n.id === 'base' || n.id === 'torso') {
+          trampolines.forEach(tr => {
+            if (n.x > tr.x && n.x < tr.x + tr.w && n.y + n.r >= tr.y - 4 && vy > 2) {
+              n.y = tr.y - n.r - 3;
+              n.oy = n.y + 21; // Launch upward cleanly
+              n.ox = n.x - vx * 1.05;
+              tr.bounceAnim = 1;
+              window.SoundFX.bounce();
+              addParticles(n.x, tr.y, 10, '#fde047', 6, 3.5);
+              if (vy > 6) registerHit(n.x, tr.y, 14, 0, -10);
+            }
+          });
+        }
+
+        // Pinball Bumpers collision (with cooldown so snowman never vibrates/sticks!)
+        if (n.id === 'head' || n.id === 'torso' || n.id === 'base') {
+          bumpers.forEach(bp => {
+            const dx = n.x - bp.x;
+            const dy = n.y - bp.y;
+            const d = Math.hypot(dx, dy);
+            const minD = n.r + bp.r;
+            if (d < minD && d > 0.01) {
+              const nx = dx / d, ny = dy / d;
+              n.x = bp.x + nx * (minD + 2);
+              n.y = bp.y + ny * (minD + 2);
+              if (bp.cd <= 0 && !grabbedNode) {
+                bp.cd = 12;
+                n.ox = n.x - nx * 16;
+                n.oy = n.y - ny * 16;
                 bp.pulse = 1;
                 window.SoundFX.bumper(combo);
                 addTrauma(0.18);
                 shockwaves.push({ x: bp.x, y: bp.y, r: bp.r, maxR: bp.r + 48, color: bp.color, life: 0.85 });
-                registerHit(bp.x, bp.y, 16, nx * 8, ny * 8);
+                registerHit(bp.x, bp.y, 16, nx * 6, ny * 6);
               }
-            });
-
-            // TNT Crate collision
-            tntCrates.forEach(crate => {
-              if (crate.alive && Math.hypot(n.x - crate.x, n.y - crate.y) < n.r + crate.r + 4) {
-                const spd = Math.hypot(vx, vy);
-                if (spd > 5 || grabbedNode) {
-                  crate.alive = false;
-                  crate.respawn = 240;
-                  explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
-                }
-              }
-            });
-
-            // Sky Piñata collision with flung snowman!
-            if (pinata && Math.hypot(n.x - pinata.x, n.y - pinata.y) < n.r + pinata.r + 6) {
-              popPinata();
             }
+          });
+
+          // TNT Crate collision
+          tntCrates.forEach(crate => {
+            if (crate.alive && Math.hypot(n.x - crate.x, n.y - crate.y) < n.r + crate.r + 4) {
+              const spd = Math.hypot(vx, vy);
+              if (spd > 5 || grabbedNode) {
+                crate.alive = false;
+                crate.respawn = 240;
+                explodeAt(crate.x, crate.y, 195, 30, '#ef4444', true);
+              }
+            }
+          });
+
+          // Sky Piñata collision with flung snowman!
+          if (pinata && Math.hypot(n.x - pinata.x, n.y - pinata.y) < n.r + pinata.r + 6) {
+            popPinata();
           }
-        });
-      }
+        }
+      });
     }
 
     // Animate props
     trampolines.forEach(tr => { tr.bounceAnim *= 0.84; });
-    bumpers.forEach(bp => { bp.pulse *= 0.85; });
+    bumpers.forEach(bp => { bp.pulse *= 0.85; if (bp.cd > 0) bp.cd -= 1; });
 
     // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {
