@@ -1,0 +1,13 @@
+# Snowman Smash Hub
+> Free 60fps HTML5 holiday browser games (Snowman Smash ragdoll sandbox, Sleigh Dash runner, Gift 2048 puzzle) playable instantly with zero downloads in English, Chinese, Spanish, and Japanese.
+
+## Canonical URL
+- Home: https://acfun233333-boop.github.io/snowman-smash/
+- Sleigh Dash: https://acfun233333-boop.github.io/snowman-smash/sleigh-dash.html
+- Gift 2048: https://acfun233333-boop.github.io/snowman-smash/gift-2048.html
+- Strategy & Weapons Guide: https://acfun233333-boop.github.io/snowman-smash/guide.html
+- Source Repository: https://github.com/acfun233333-boop/snowman-smash
+
+## Key Facts
+- 100% free browser game; no login or installation required.
+- Features 12 unlockable holiday weapons (including Gift Cluster, Freeze Ray, Star Laser, Black Hole) and shareable friend challenge links.
