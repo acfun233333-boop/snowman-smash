@@ -78,6 +78,8 @@ window.SITE_CONFIG = {
     const topSlot = document.querySelector('[data-ad-slot="top"]');
     const midSlot = document.querySelector('[data-ad-slot="mid"]');
     if (topSlot && cfg.customBannerTopHtml) injectHtmlWithScripts(topSlot, cfg.customBannerTopHtml);
-    if (midSlot && cfg.customBannerMidHtml) injectHtmlWithScripts(midSlot, cfg.customBannerMidHtml);
+    if (midSlot && cfg.customBannerMidHtml && !midSlot.querySelector('#container-1bdbbdad6a2acc6546c24332c0c0223d')) {
+      injectHtmlWithScripts(midSlot, cfg.customBannerMidHtml);
+    }
   });
 })();
