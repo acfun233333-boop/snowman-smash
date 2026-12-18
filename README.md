@@ -17,3 +17,5 @@
 - 🎅 [2026 Nice or Naughty Test](https://acfun233333-boop.github.io/nice-or-naughty-test/) — 15-second Santa List Quiz & PNG Certificate
 - 🦐 [Krillion Practice](https://acfun233333-boop.github.io/krillion-practice/) — 25s Rare Trivia Trainer & +100 Obscure Word Lists
 - 🚓 [London Most Wanted 3D Walkthrough](https://acfun233333-boop.github.io/london-most-wanted-guide/) — All 30 Missions & Collectibles Tracker
+
+<a href="https://foundplay.io/games/snowman-smash-christmas-ragdoll-sandbox?utm_source=badge" target="_blank" rel="noopener"><img src="https://foundplay.io/badge/snowman-smash-christmas-ragdoll-sandbox.svg?style=verified" alt="Play Snowman Smash on Foundplay" height="32"></a>
